@@ -1,0 +1,37 @@
+{
+ "id": "countdown",
+ "name": "Build and Drop",
+ "version": 1,
+ "category": "Music",
+ "about": "Ordinary plays first, better and better ones after, and the best saved for the drop. A riser leads into it.",
+ "music": "A long build-up and one big drop",
+ "gameplay": "Many plays, one great one",
+ "research": [
+  "build_up",
+  "structure"
+ ],
+ "values": {
+  "p_kill": 1.6,
+  "p_chain": 1.4,
+  "pickiness": 0.2,
+  "setup": 1.5,
+  "tail": 0.8,
+  "arc": 1.8,
+  "zoom": 0.06,
+  "shake": 0.01,
+  "flash": 0.16,
+  "bloom": 0.35,
+  "cuts": 0.9,
+  "contrast": 0.06,
+  "sfx": 0.8,
+  "riser": 1.0,
+  "open": "quiet",
+  "zoom_shape": "steps",
+  "shake_shape": "blast",
+  "sound": "boom",
+  "transitions": [
+   "zoom",
+   "flash"
+  ]
+ }
+}

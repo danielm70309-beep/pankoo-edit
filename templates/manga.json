@@ -1,0 +1,40 @@
+{
+ "id": "manga",
+ "name": "Manga Ink",
+ "version": 1,
+ "category": "Creative",
+ "about": "Black ink and dot shading. Only the crystals keep their colour, and big hits flash as a negative.",
+ "music": "Drums, rock, breakbeat",
+ "gameplay": "Crystal hits",
+ "research": [
+  "manga",
+  "noir_idea"
+ ],
+ "values": {
+  "p_chain": 1.6,
+  "setup": 1.0,
+  "tail": 0.7,
+  "longest": 3.6,
+  "w_idle": 1.0,
+  "zoom": 0.07,
+  "shake": 0.01,
+  "flash": 0.0,
+  "invert": 1.0,
+  "ca": 0.0,
+  "bloom": 0.0,
+  "trans": 0.0,
+  "cuts": 1.0,
+  "contrast": 0.12,
+  "sat": 1.1,
+  "sharpen": 0.35,
+  "vignette": 0.0,
+  "sfx": 0.6,
+  "zoom_shape": "steps",
+  "shake_shape": "jolt",
+  "look": "manga",
+  "sound": "boom",
+  "transitions": [
+   "cut"
+  ]
+ }
+}

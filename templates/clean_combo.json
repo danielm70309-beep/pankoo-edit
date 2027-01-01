@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "category": "From your example edits",
+ "research": [
+  "measured",
+  "frame by frame"
+ ],
+ "id": "clean_combo",
+ "name": "Clean Combo",
+ "about": "Nothing on the combo. Hard cuts, a blink of darkness right before the kill and one shake on it. Picking it turns motion blur on.",
+ "music": "Any song with clear drums",
+ "gameplay": "Combos, anchor and crystal chains, kills",
+ "values": {
+  "approach": "pure",
+  "p_kill": 2.2,
+  "p_chain": 2.0,
+  "p_single": 0.3,
+  "pickiness": 0.4,
+  "zoom_shape": "none",
+  "shake_shape": "jolt",
+  "look": "none",
+  "sound": "boom",
+  "flash": 0,
+  "ca": 0,
+  "bloom": 0,
+  "every": 0,
+  "zoom": 0,
+  "shake": 0.012,
+  "sat": 1.0,
+  "contrast": 0,
+  "vignette": 0,
+  "sharpen": 0,
+  "tint": 0,
+  "cuts": 1,
+  "melt": 0.4,
+  "transitions": [
+   "cut"
+  ],
+  "longest": 7,
+  "shortest": 0.9,
+  "tail": 0.7,
+  "reach": 4.5,
+  "w_kick": 1.6,
+  "trans": 0,
+  "fade_out": 0.3
+ }
+}

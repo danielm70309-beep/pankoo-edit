@@ -1,0 +1,41 @@
+{
+ "id": "vhs",
+ "name": "VHS Tape",
+ "version": 1,
+ "category": "Creative",
+ "about": "Soft colour, scan lines, tracking noise and a slightly unsteady hand.",
+ "music": "Lo-fi, old-school rap",
+ "gameplay": "Relaxed fights",
+ "research": [
+  "vhs"
+ ],
+ "values": {
+  "pickiness": 0.2,
+  "gap": 1.2,
+  "setup": 2.2,
+  "tail": 1.4,
+  "shortest": 2.0,
+  "longest": 7.0,
+  "w_idle": 0.1,
+  "zoom": 0.0,
+  "shake": 0.003,
+  "flash": 0.0,
+  "ca": 0.0,
+  "bloom": 0.2,
+  "cuts": 0.7,
+  "span": 0.18,
+  "contrast": -0.04,
+  "sat": 0.88,
+  "temp": 0.04,
+  "sharpen": 0.0,
+  "grain": 0.015,
+  "sfx": 0.5,
+  "zoom_shape": "none",
+  "shake_shape": "sway",
+  "look": "vhs",
+  "sound": "tape",
+  "transitions": [
+   "glitch"
+  ]
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "version": 1,
+ "category": "From your example edits",
+ "research": [
+  "measured",
+  "frame by frame"
+ ],
+ "id": "year_two",
+ "name": "Year-Two",
+ "about": "Clean gameplay. Every kill fades to black and comes back in white, then there is time to look at it. Soft blends and long clips next to short ones.",
+ "music": "Melodic, 110 to 140 bpm",
+ "gameplay": "Kills and long combos",
+ "values": {
+  "approach": "whiteout",
+  "p_kill": 2.2,
+  "p_chain": 1.6,
+  "p_single": 0.3,
+  "pickiness": 0.4,
+  "zoom_shape": "none",
+  "shake_shape": "none",
+  "look": "none",
+  "sound": "air",
+  "flash": 0,
+  "ca": 0,
+  "bloom": 0,
+  "every": 0,
+  "zoom": 0,
+  "shake": 0,
+  "sat": 1.0,
+  "contrast": 0.03,
+  "vignette": 0.03,
+  "sharpen": 0.05,
+  "tint": 0,
+  "cuts": 0.5,
+  "melt": 0.6,
+  "transitions": [
+   "dip",
+   "dissolve",
+   "whip"
+  ],
+  "longest": 8.5,
+  "shortest": 1.0,
+  "tail": 1.6,
+  "w_snare": 1.2
+ }
+}

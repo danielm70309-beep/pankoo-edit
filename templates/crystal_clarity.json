@@ -1,0 +1,41 @@
+{
+ "id": "crystal_clarity",
+ "name": "Crystal Clarity",
+ "version": 1,
+ "category": "Clean",
+ "about": "Competitive highlights. A slow, barely visible push toward the action, natural colour, and room to read the mechanics.",
+ "music": "Steady songs",
+ "gameplay": "Kills and clean combos",
+ "research": [
+  "mostly_cuts",
+  "double_tap",
+  "exceptional_only"
+ ],
+ "values": {
+  "p_kill": 1.7,
+  "p_chain": 1.2,
+  "p_single": 0.4,
+  "pickiness": 0.5,
+  "setup": 1.6,
+  "tail": 1.1,
+  "longest": 5.0,
+  "zoom": 0.035,
+  "shake": 0.0,
+  "flash": 0.0,
+  "ca": 0.0,
+  "bloom": 0.12,
+  "trans": 0.0,
+  "cuts": 1.0,
+  "contrast": 0.03,
+  "sat": 1.04,
+  "vignette": 0.0,
+  "sfx": 0.1,
+  "music": 0.8,
+  "zoom_shape": "push",
+  "shake_shape": "none",
+  "sound": "none",
+  "transitions": [
+   "cut"
+  ]
+ }
+}

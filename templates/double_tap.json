@@ -1,0 +1,37 @@
+{
+ "id": "double_tap",
+ "name": "Double Tap Focus",
+ "version": 1,
+ "category": "Minecraft",
+ "about": "Only chains matter. Keeps the placement, the launch and both explosions in one shot, with a hit on the last tap.",
+ "music": "Double kicks, trap",
+ "gameplay": "Double and triple taps",
+ "research": [
+  "double_tap",
+  "immunity",
+  "tap_hold"
+ ],
+ "values": {
+  "p_kill": 1.1,
+  "p_chain": 2.4,
+  "p_single": 0.1,
+  "pickiness": 0.45,
+  "setup": 1.2,
+  "tail": 1.0,
+  "longest": 4.5,
+  "w_idle": 0.8,
+  "w_kick": 1.6,
+  "zoom": 0.055,
+  "shake": 0.008,
+  "flash": 0.08,
+  "bloom": 0.4,
+  "cuts": 0.85,
+  "close": "chain",
+  "zoom_shape": "punch",
+  "shake_shape": "blast",
+  "transitions": [
+   "whip",
+   "zoom"
+  ]
+ }
+}

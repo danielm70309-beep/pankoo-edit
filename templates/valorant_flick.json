@@ -1,0 +1,31 @@
+{
+ "id": "valorant_flick",
+ "name": "Valorant Flick",
+ "version": 1,
+ "category": "Valorant",
+ "about": "For Valorant: flicks carry into whip pans, with a small knock on the shot.",
+ "music": "Trap, phonk",
+ "gameplay": "Headshots and multikills",
+ "research": [
+  "flow",
+  "impact_values"
+ ],
+ "values": {
+  "p_chain": 1.2,
+  "setup": 1.2,
+  "tail": 0.8,
+  "flow": 1.0,
+  "zoom": 0.06,
+  "shake": 0.007,
+  "flash": 0.08,
+  "ca": 0.004,
+  "cuts": 0.75,
+  "contrast": 0.06,
+  "zoom_shape": "punch",
+  "shake_shape": "jolt",
+  "transitions": [
+   "whip",
+   "zoom"
+  ]
+ }
+}

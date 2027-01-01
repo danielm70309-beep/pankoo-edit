@@ -1,0 +1,41 @@
+{
+ "id": "datamosh",
+ "name": "Datamosh Melt",
+ "version": 1,
+ "category": "Creative",
+ "about": "At chosen cuts the old shot melts, dragged along by the movement of the new one.",
+ "music": "Cloud rap, experimental",
+ "gameplay": "Quick camera turns",
+ "research": [
+  "datamosh",
+  "flow"
+ ],
+ "values": {
+  "p_chain": 1.2,
+  "setup": 1.8,
+  "tail": 1.2,
+  "shortest": 1.6,
+  "longest": 5.5,
+  "w_idle": 0.4,
+  "flow": 0.8,
+  "zoom": 0.0,
+  "shake": 0.0,
+  "flash": 0.0,
+  "ca": 0.003,
+  "bloom": 0.2,
+  "echo": 0.45,
+  "cuts": 0.35,
+  "span": 0.35,
+  "sat": 1.12,
+  "tint": 0.2,
+  "sfx": 0.5,
+  "zoom_shape": "none",
+  "shake_shape": "none",
+  "sound": "tape",
+  "shadow": "#1a0f2e",
+  "light": "#ffe9f6",
+  "transitions": [
+   "smear"
+  ]
+ }
+}

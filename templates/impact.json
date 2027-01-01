@@ -1,0 +1,40 @@
+{
+ "id": "impact",
+ "name": "Impact Montage",
+ "version": 1,
+ "category": "Impact",
+ "about": "Restraint, then force. Most hits are left alone; kills and the drop get a real punch.",
+ "music": "Hard trap, phonk",
+ "gameplay": "Kills and big chains",
+ "research": [
+  "exceptional_only",
+  "impact_values"
+ ],
+ "values": {
+  "p_kill": 1.8,
+  "p_chain": 1.4,
+  "p_single": 0.2,
+  "pickiness": 0.45,
+  "setup": 1.2,
+  "tail": 0.8,
+  "longest": 4.0,
+  "w_kick": 1.7,
+  "zoom": 0.09,
+  "shake": 0.014,
+  "flash": 0.16,
+  "ca": 0.005,
+  "bloom": 0.4,
+  "cuts": 0.8,
+  "contrast": 0.1,
+  "vignette": 0.1,
+  "sfx": 0.8,
+  "duck": 0.3,
+  "zoom_shape": "punch",
+  "shake_shape": "blast",
+  "sound": "boom",
+  "transitions": [
+   "zoom",
+   "whip"
+  ]
+ }
+}

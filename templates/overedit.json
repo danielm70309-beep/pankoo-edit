@@ -1,0 +1,46 @@
+{
+ "id": "overedit",
+ "name": "Overedit",
+ "version": 1,
+ "category": "Impact",
+ "about": "The loud one: negative frames, colour splits, spins and shakes. Still readable, still real speed.",
+ "music": "Hyperpop, breakcore",
+ "gameplay": "Fast chains",
+ "research": [
+  "overedit",
+  "impact_values",
+  "flash_limit"
+ ],
+ "values": {
+  "p_chain": 1.6,
+  "pickiness": 0.4,
+  "setup": 0.8,
+  "tail": 0.6,
+  "shortest": 0.8,
+  "longest": 3.0,
+  "w_idle": 1.4,
+  "zoom": 0.11,
+  "shake": 0.018,
+  "every": 0.35,
+  "flash": 0.12,
+  "invert": 0.85,
+  "ca": 0.013,
+  "bloom": 0.55,
+  "echo": 0.3,
+  "slices": 0.35,
+  "cuts": 0.35,
+  "contrast": 0.14,
+  "sat": 1.25,
+  "vignette": 0.14,
+  "sfx": 0.9,
+  "zoom_shape": "punch",
+  "shake_shape": "jitter",
+  "sound": "zap",
+  "transitions": [
+   "spin",
+   "zoom",
+   "glitch",
+   "whip"
+  ]
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "id": "jugg",
+ "name": "Jugg",
+ "version": 1,
+ "category": "Impact",
+ "about": "Every strong beat knocks the camera with a small rebound, and short glitches sit on the cuts.",
+ "music": "Jersey club, hard funk",
+ "gameplay": "Fast fights",
+ "research": [
+  "jugg"
+ ],
+ "values": {
+  "p_chain": 1.5,
+  "setup": 0.9,
+  "tail": 0.6,
+  "shortest": 0.8,
+  "longest": 3.0,
+  "w_idle": 1.2,
+  "w_beat": 1.4,
+  "w_kick": 1.9,
+  "zoom": 0.04,
+  "shake": 0.012,
+  "every": 0.7,
+  "flash": 0.0,
+  "ca": 0.004,
+  "bloom": 0.2,
+  "cuts": 0.6,
+  "span": 0.08,
+  "contrast": 0.1,
+  "sat": 1.12,
+  "sfx": 0.45,
+  "zoom_shape": "punch",
+  "shake_shape": "jolt",
+  "sound": "zap",
+  "transitions": [
+   "glitch"
+  ]
+ }
+}

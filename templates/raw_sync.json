@@ -1,0 +1,44 @@
+{
+ "id": "raw_sync",
+ "name": "Raw Sync",
+ "version": 1,
+ "category": "Clean",
+ "about": "No effects at all. Play choice and the cut do all the syncing.",
+ "music": "Clear kick and snare",
+ "gameplay": "Clean double taps",
+ "research": [
+  "raw_sync",
+  "mostly_cuts"
+ ],
+ "values": {
+  "p_chain": 1.5,
+  "p_single": 0.5,
+  "pickiness": 0.45,
+  "setup": 1.1,
+  "tail": 0.8,
+  "longest": 4.0,
+  "w_idle": 0.9,
+  "w_kick": 1.6,
+  "w_snare": 1.6,
+  "zoom": 0.0,
+  "shake": 0.0,
+  "flash": 0.0,
+  "ca": 0.0,
+  "bloom": 0.0,
+  "trans": 0.0,
+  "cuts": 1.0,
+  "contrast": 0.0,
+  "sat": 1.0,
+  "sharpen": 0.08,
+  "vignette": 0.0,
+  "sfx": 0.0,
+  "music": 0.72,
+  "duck": 0.35,
+  "zoom_shape": "none",
+  "shake_shape": "none",
+  "sound": "none",
+  "transitions": [
+   "cut"
+  ]
+ }
+}

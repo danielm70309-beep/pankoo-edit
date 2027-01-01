@@ -1,0 +1,40 @@
+{
+ "id": "kill_reel",
+ "name": "Kill Reel",
+ "version": 1,
+ "category": "Minecraft",
+ "about": "Finishing blows only. Shows the last hits and the drop of items, then moves on. Best with many clips.",
+ "music": "Phonk, anything heavy",
+ "gameplay": "Kills",
+ "research": [
+  "exceptional_only",
+  "structure"
+ ],
+ "values": {
+  "p_kill": 3.0,
+  "p_chain": 0.5,
+  "p_single": 0.0,
+  "pickiness": 0.7,
+  "setup": 1.0,
+  "tail": 1.1,
+  "longest": 3.6,
+  "reach": 2.0,
+  "w_kick": 1.6,
+  "zoom": 0.06,
+  "shake": 0.01,
+  "flash": 0.12,
+  "bloom": 0.35,
+  "cuts": 0.8,
+  "contrast": 0.1,
+  "vignette": 0.12,
+  "sfx": 0.8,
+  "duck": 0.35,
+  "zoom_shape": "pull",
+  "shake_shape": "blast",
+  "sound": "boom",
+  "transitions": [
+   "flash",
+   "cut"
+  ]
+ }
+}

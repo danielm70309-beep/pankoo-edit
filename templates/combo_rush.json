@@ -1,0 +1,42 @@
+{
+ "id": "combo_rush",
+ "name": "Combo Rush",
+ "version": 1,
+ "category": "Minecraft",
+ "about": "Fast cuts between long crystal chains. Hardly any walking, straight from one chain into the next.",
+ "music": "Fast, busy drums",
+ "gameplay": "Long chains, fast placements",
+ "research": [
+  "build_up",
+  "immunity"
+ ],
+ "values": {
+  "p_kill": 1.2,
+  "p_chain": 2.6,
+  "p_single": 0.0,
+  "pickiness": 0.5,
+  "gap": 0.7,
+  "setup": 0.6,
+  "tail": 0.5,
+  "shortest": 0.8,
+  "longest": 3.0,
+  "w_idle": 2.0,
+  "w_kick": 1.6,
+  "w_snare": 1.4,
+  "zoom": 0.04,
+  "shake": 0.007,
+  "flash": 0.05,
+  "bloom": 0.25,
+  "cuts": 0.9,
+  "contrast": 0.08,
+  "sat": 1.1,
+  "sfx": 0.4,
+  "zoom_shape": "punch",
+  "shake_shape": "jolt",
+  "sound": "air",
+  "transitions": [
+   "whip",
+   "cut"
+  ]
+ }
+}

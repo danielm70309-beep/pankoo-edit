@@ -1,0 +1,41 @@
+{
+ "id": "glitch",
+ "name": "Glitch Core",
+ "version": 1,
+ "category": "Creative",
+ "about": "The picture tears on the strongest hits and at the cuts. Clean in between.",
+ "music": "Drum and bass, dubstep",
+ "gameplay": "Fast fights",
+ "research": [
+  "glitch"
+ ],
+ "values": {
+  "p_chain": 1.7,
+  "setup": 0.9,
+  "tail": 0.6,
+  "shortest": 0.8,
+  "longest": 3.0,
+  "w_idle": 1.2,
+  "zoom": 0.0,
+  "shake": 0.01,
+  "flash": 0.0,
+  "ca": 0.012,
+  "bloom": 0.25,
+  "slices": 1.0,
+  "cuts": 0.3,
+  "span": 0.12,
+  "contrast": 0.08,
+  "sat": 1.12,
+  "tint": 0.2,
+  "sfx": 0.7,
+  "zoom_shape": "none",
+  "shake_shape": "jitter",
+  "look": "glitch",
+  "sound": "zap",
+  "shadow": "#001a1c",
+  "light": "#eafffa",
+  "transitions": [
+   "glitch"
+  ]
+ }
+}

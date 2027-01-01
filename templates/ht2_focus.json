@@ -1,0 +1,48 @@
+{
+ "version": 1,
+ "category": "From your example edits",
+ "research": [
+  "measured",
+  "frame by frame"
+ ],
+ "id": "ht2_focus",
+ "name": "HT2",
+ "about": "Fast. Every kill goes dark in a blink, blows out and loses focus, then snaps back. Whips and hard cuts between short clips.",
+ "music": "Hard drums, 90 to 160 bpm",
+ "gameplay": "Kills, double taps",
+ "values": {
+  "approach": "focus",
+  "p_kill": 2.2,
+  "p_chain": 1.5,
+  "p_single": 0.3,
+  "pickiness": 0.4,
+  "zoom_shape": "punch",
+  "shake_shape": "jolt",
+  "look": "none",
+  "sound": "boom",
+  "flash": 0,
+  "ca": 0.002,
+  "bloom": 0.1,
+  "every": 0.3,
+  "zoom": 0.05,
+  "shake": 0.012,
+  "sat": 1.0,
+  "contrast": 0.1,
+  "vignette": 0.06,
+  "sharpen": 0.1,
+  "tint": 0,
+  "cuts": 0.7,
+  "melt": 0.4,
+  "transitions": [
+   "whip",
+   "cut",
+   "dip",
+   "flash"
+  ],
+  "longest": 5.5,
+  "shortest": 0.9,
+  "tail": 0.8,
+  "reach": 3.0,
+  "w_kick": 1.6
+ }
+}

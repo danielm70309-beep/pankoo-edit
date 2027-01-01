@@ -1,0 +1,45 @@
+{
+ "id": "cinematic",
+ "name": "Cinematic",
+ "version": 1,
+ "category": "Cinematic",
+ "about": "Teal shadows and warm light. Whole duels from setup to outcome with a slow push in.",
+ "music": "Film-like, orchestral",
+ "gameplay": "Clutches, long duels",
+ "research": [
+  "teal_orange",
+  "structure"
+ ],
+ "values": {
+  "p_kill": 2.0,
+  "pickiness": 0.5,
+  "gap": 1.4,
+  "setup": 3.0,
+  "tail": 2.0,
+  "shortest": 2.5,
+  "longest": 9.0,
+  "w_idle": 0.0,
+  "zoom": 0.07,
+  "shake": 0.003,
+  "flash": 0.0,
+  "ca": 0.0,
+  "bloom": 0.3,
+  "cuts": 0.6,
+  "span": 0.3,
+  "contrast": 0.1,
+  "sat": 0.92,
+  "tint": 0.45,
+  "vignette": 0.2,
+  "grain": 0.01,
+  "sfx": 0.7,
+  "open": "quiet",
+  "zoom_shape": "push",
+  "shake_shape": "sway",
+  "sound": "air",
+  "shadow": "#06262e",
+  "light": "#ffe9cc",
+  "transitions": [
+   "dip"
+  ]
+ }
+}
