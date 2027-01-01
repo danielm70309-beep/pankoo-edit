@@ -1,0 +1,25 @@
+# downloaded by setup.ps1
+/runtime/
+/ffmpeg/
+/ffmpeg-download/
+
+# your own files, never upload them
+/exports/
+/projects/
+/songs/
+/cache/
+/logs/
+/data/
+/learned/
+/my_templates/
+/imports/
+/prefs.json
+*.mp4
+*.mkv
+*.mov
+*.mp3
+*.wav
+*.flac
+*.m4a
+__pycache__/
+*.pyc
