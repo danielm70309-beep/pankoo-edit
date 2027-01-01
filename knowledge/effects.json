@@ -1,0 +1,1783 @@
+{
+ "about": "The engine reads this file for every decision. rest: seconds before an effect may return. look: what a viewer sees, similar looks in a row are avoided. push: how much the picture comes closer, 0 to 1. drums and sections: how well it fits, 1 is neutral. against: never together. not_after: transitions that look the same.",
+ "evidence": "Lengths and strengths were tuned on rendered pictures. Rules for the sections and drums come from general editing guides and from judgement; hardly anything is published about Crystal PvP itself. Sources: techniques.json.",
+ "arc": {
+  "opening": 0.55,
+  "before_hero": 0.95,
+  "after_hero": 0.6,
+  "ending": 0.9
+ },
+ "effects": {
+  "snap_zoom": {
+   "purpose": "Punches in on the hit",
+   "use": "One strong kill or the end of a chain",
+   "avoid": "Several small hits in a row; right after a zoom transition",
+   "family": "zoom",
+   "cost": 0.9,
+   "rest": 1.2,
+   "needs_position": false,
+   "seconds": 0.42,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 1
+   },
+   "push": 1.0,
+   "drums": {
+    "kick": 1.25
+   },
+   "sections": {
+    "drop": 1.25,
+    "high": 1.2,
+    "quiet": 0.7
+   },
+   "curves": [
+    "expo",
+    "back",
+    "cubic"
+   ],
+   "against": [
+    "pull_out",
+    "step_in"
+   ],
+   "not_after": [
+    "zoom",
+    "spin"
+   ],
+   "render": "one picture warp"
+  },
+  "pull_out": {
+   "purpose": "Already close on the hit, then the scene opens up",
+   "use": "A kill whose outcome can be seen, before slow motion",
+   "avoid": "The next hit follows within half a second",
+   "family": "zoom",
+   "cost": 0.7,
+   "rest": 1.6,
+   "needs_position": false,
+   "seconds": 0.85,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "opens": 1
+   },
+   "push": 1.0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.2,
+    "drop": 1.1
+   },
+   "curves": [
+    "cubic",
+    "sine"
+   ],
+   "against": [
+    "snap_zoom",
+    "step_in"
+   ],
+   "not_after": [
+    "zoom",
+    "spin"
+   ],
+   "render": "one picture warp"
+  },
+  "creep": {
+   "purpose": "Tension before the hit",
+   "use": "Half a second or more without a hit before a kill",
+   "avoid": "Busy fights",
+   "family": "tension",
+   "cost": 0.4,
+   "rest": 2.5,
+   "needs_position": false,
+   "seconds": 0.9,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 0.5
+   },
+   "push": 0.44,
+   "drums": {},
+   "sections": {
+    "build": 1.5,
+    "quiet": 1.2,
+    "drop": 0.8
+   },
+   "curves": [
+    "cubic"
+   ],
+   "against": [],
+   "not_after": [],
+   "render": "one picture warp"
+  },
+  "step_in": {
+   "purpose": "One step closer per hit of a chain",
+   "use": "Triple taps and longer chains",
+   "avoid": "Single hits",
+   "family": "zoom",
+   "cost": 0.6,
+   "rest": 1.5,
+   "needs_position": false,
+   "seconds": 0.35,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 0.7
+   },
+   "push": 0.58,
+   "drums": {
+    "kick": 1.2,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.1
+   },
+   "curves": [
+    "back"
+   ],
+   "against": [
+    "snap_zoom",
+    "pull_out"
+   ],
+   "not_after": [
+    "zoom"
+   ],
+   "render": "one picture warp"
+  },
+  "drift": {
+   "purpose": "Slowly towards the outcome",
+   "use": "After a kill, with slow motion",
+   "avoid": "Another hit follows at once",
+   "family": "release",
+   "cost": 0.2,
+   "rest": 1.0,
+   "needs_position": false,
+   "seconds": 1.2,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 0.3
+   },
+   "push": 0.34,
+   "drums": {},
+   "sections": {
+    "quiet": 1.3
+   },
+   "curves": [
+    "sine",
+    "cubic"
+   ],
+   "against": [],
+   "not_after": [],
+   "render": "one picture warp"
+  },
+  "kick": {
+   "purpose": "One knock with a rebound, in the direction of the fight",
+   "use": "Hard single hits on a kick drum",
+   "avoid": "While aiming matters; quiet parts",
+   "family": "shake",
+   "cost": 0.8,
+   "rest": 1.2,
+   "needs_position": false,
+   "seconds": 0.4,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "shakes": 1
+   },
+   "push": 0.18,
+   "drums": {
+    "kick": 1.35
+   },
+   "sections": {
+    "drop": 1.25,
+    "high": 1.2,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [
+    "rumble",
+    "twist"
+   ],
+   "not_after": [
+    "whip",
+    "slide"
+   ],
+   "render": "processor"
+  },
+  "twist": {
+   "purpose": "The picture turns and springs back",
+   "use": "The last hit of a chain",
+   "avoid": "Right after a spin",
+   "family": "shake",
+   "cost": 0.9,
+   "rest": 2.5,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "shakes": 0.9,
+    "closer": 0.3
+   },
+   "push": 0.41,
+   "drums": {
+    "kick": 1.2,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [
+    "tilt",
+    "kick"
+   ],
+   "not_after": [
+    "spin"
+   ],
+   "render": "processor"
+  },
+  "rumble": {
+   "purpose": "The ground moves",
+   "use": "Bass on a drop, big kills",
+   "avoid": "More than once in ten seconds",
+   "family": "shake",
+   "cost": 1.0,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "shakes": 1
+   },
+   "push": 0.22,
+   "drums": {
+    "kick": 1.3
+   },
+   "sections": {
+    "drop": 1.4,
+    "high": 1.1,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "kick"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "tilt": {
+   "purpose": "The horizon leans until the hit puts it straight",
+   "use": "Before a kill with time in front of it",
+   "avoid": "Fast camera movement",
+   "family": "tension",
+   "cost": 0.6,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.9,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "shakes": 0.4,
+    "turned": 0.8
+   },
+   "push": 0.51,
+   "drums": {},
+   "sections": {
+    "build": 1.4,
+    "quiet": 1.1
+   },
+   "curves": [],
+   "against": [
+    "twist"
+   ],
+   "not_after": [
+    "spin"
+   ],
+   "render": "processor"
+  },
+  "radial": {
+   "purpose": "Blur that belongs to a fast zoom",
+   "use": "Together with a zoom or a knock",
+   "avoid": "On its own, on a still picture",
+   "family": "blur",
+   "cost": 0.4,
+   "rest": 1.4,
+   "needs_position": false,
+   "seconds": 0.16,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "trail": 0.5
+   },
+   "push": 0.0,
+   "drums": {
+    "kick": 1.1
+   },
+   "sections": {
+    "drop": 1.15
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [
+    "zoom"
+   ],
+   "render": "processor"
+  },
+  "breathe": {
+   "purpose": "The camera follows a drum",
+   "use": "Between the hits",
+   "avoid": "Next to a hit",
+   "family": "pulse",
+   "cost": 0.2,
+   "rest": 0.3,
+   "needs_position": false,
+   "seconds": 0.3,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 0.15
+   },
+   "push": 0.12,
+   "drums": {},
+   "sections": {},
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "one picture warp"
+  },
+  "flash": {
+   "purpose": "White for a tenth of a second",
+   "use": "Snare or clap on a turn of the song",
+   "avoid": "Bright maps; more than three lights in a second",
+   "family": "light",
+   "cost": 0.9,
+   "rest": 3.5,
+   "needs_position": false,
+   "seconds": 0.12,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 1
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.4
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "impact_frame",
+    "exposure",
+    "overburn"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "render": "processor"
+  },
+  "exposure": {
+   "purpose": "The light of the explosion fills the scene",
+   "use": "Pops and kills in dark places",
+   "avoid": "Sand and sky",
+   "family": "light",
+   "cost": 0.7,
+   "rest": 1.6,
+   "needs_position": false,
+   "seconds": 0.3,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.8
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {
+    "quiet": 1.15
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "overburn"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "render": "processor"
+  },
+  "overburn": {
+   "purpose": "The camera is blinded for a moment",
+   "use": "The best moment, out of the dark",
+   "avoid": "Bright maps, twice in an edit",
+   "family": "light",
+   "cost": 1.4,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.28,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 1.2
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "drop": 1.4,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "exposure",
+    "impact_frame"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "render": "processor"
+  },
+  "crystal_glow": {
+   "purpose": "Only the crystals shine",
+   "use": "Chains and pops",
+   "avoid": "Several times in a row",
+   "family": "glow",
+   "cost": 0.3,
+   "rest": 1.0,
+   "needs_position": false,
+   "seconds": 0.45,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.4,
+    "glows": 1
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.2
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "dim": {
+   "purpose": "Darker until the hit",
+   "use": "Before a kill in a bright place",
+   "avoid": "Dark arenas",
+   "family": "tension",
+   "cost": 0.5,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.45,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 0.8
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.4,
+    "quiet": 1.1
+   },
+   "curves": [],
+   "against": [
+    "blackout"
+   ],
+   "not_after": [
+    "dip",
+    "blink"
+   ],
+   "render": "processor"
+  },
+  "blackout": {
+   "purpose": "Black just before the drop",
+   "use": "Once, on the best moment",
+   "avoid": "If another hit would be hidden",
+   "family": "tension",
+   "cost": 1.2,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.24,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 1.2
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.2,
+    "drop": 1.4,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "dim",
+    "spotlight"
+   ],
+   "not_after": [
+    "dip",
+    "blink"
+   ],
+   "render": "processor"
+  },
+  "split": {
+   "purpose": "Red and blue come apart",
+   "use": "Together with a knock or a zoom",
+   "avoid": "While text has to be read",
+   "family": "colour",
+   "cost": 0.5,
+   "rest": 1.5,
+   "needs_position": false,
+   "seconds": 0.16,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 0.7
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.3
+   },
+   "sections": {
+    "drop": 1.1
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [
+    "glitch"
+   ],
+   "render": "processor"
+  },
+  "drain": {
+   "purpose": "Colour leaves before the hit and returns with it",
+   "use": "Time in front of a kill",
+   "avoid": "Twice within a few clips",
+   "family": "tension",
+   "cost": 0.5,
+   "rest": 4.0,
+   "needs_position": false,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "colourless": 0.8
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.5
+   },
+   "curves": [],
+   "against": [
+    "mono_hold"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "mono_hold": {
+   "purpose": "Without colour for a moment",
+   "use": "After a hard kill",
+   "avoid": "Colourful parts of a song",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 7.0,
+   "needs_position": false,
+   "seconds": 0.45,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "colourless": 1
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.15
+   },
+   "sections": {},
+   "curves": [],
+   "against": [
+    "drain",
+    "lens"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "crush": {
+   "purpose": "More contrast on the hit",
+   "use": "To support a knock or a zoom",
+   "avoid": "Dark arenas",
+   "family": "colour",
+   "cost": 0.4,
+   "rest": 1.6,
+   "needs_position": false,
+   "seconds": 0.32,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "harder": 0.7
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.2,
+    "kick": 1.1
+   },
+   "sections": {
+    "drop": 1.1
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "impact_frame": {
+   "purpose": "One or two graphic pictures",
+   "use": "The hardest hit of a phrase",
+   "avoid": "Every kill",
+   "family": "graphic",
+   "cost": 1.5,
+   "rest": 4.5,
+   "needs_position": false,
+   "seconds": 0.05,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "drawn": 1,
+    "colourless": 0.4
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.35
+   },
+   "sections": {
+    "drop": 1.35,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "overburn",
+    "crystal_glow"
+   ],
+   "not_after": [
+    "flash",
+    "strip"
+   ],
+   "render": "processor"
+  },
+  "outline_build": {
+   "purpose": "The world becomes lines of light until the hit",
+   "use": "Once, before the drop",
+   "avoid": "If an earlier hit would be hidden",
+   "family": "graphic",
+   "cost": 1.6,
+   "rest": 14.0,
+   "needs_position": false,
+   "seconds": 0.8,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "drawn": 1.2,
+    "glows": 0.6
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.6,
+    "drop": 1.1
+   },
+   "curves": [],
+   "against": [
+    "dim",
+    "blackout"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "outline_trace": {
+   "purpose": "Light runs along what was hit",
+   "use": "A hit in the open",
+   "avoid": "Several times in a row",
+   "family": "graphic",
+   "cost": 0.9,
+   "rest": 4.0,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "drawn": 0.8,
+    "glows": 0.6
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.1
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "wave": {
+   "purpose": "A ring runs through the picture from the explosion",
+   "use": "An explosion whose place is known",
+   "avoid": "Place unknown",
+   "family": "graphic",
+   "cost": 0.8,
+   "rest": 3.5,
+   "needs_position": true,
+   "seconds": 0.36,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "bends": 1
+   },
+   "push": 0.0,
+   "drums": {
+    "kick": 1.2
+   },
+   "sections": {
+    "drop": 1.25
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "spotlight": {
+   "purpose": "Everything around the hit steps back",
+   "use": "A kill in a bright, busy scene",
+   "avoid": "Dark arenas",
+   "family": "graphic",
+   "cost": 0.9,
+   "rest": 5.0,
+   "needs_position": true,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 0.5,
+    "bends": 0.3
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.2,
+    "build": 1.1
+   },
+   "curves": [],
+   "against": [
+    "blackout"
+   ],
+   "not_after": [
+    "dip"
+   ],
+   "render": "processor"
+  },
+  "lens": {
+   "purpose": "The view narrows until the hit",
+   "use": "Once, before the best moment",
+   "avoid": "Busy fights",
+   "family": "graphic",
+   "cost": 1.3,
+   "rest": 12.0,
+   "needs_position": false,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 0.6,
+    "colourless": 0.6
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.4
+   },
+   "curves": [],
+   "against": [
+    "mono_hold"
+   ],
+   "not_after": [
+    "blink"
+   ],
+   "render": "processor"
+  },
+  "slices": {
+   "purpose": "The picture tears into strips",
+   "use": "Stutters and hard electronic sounds",
+   "avoid": "Calm songs",
+   "family": "graphic",
+   "cost": 0.8,
+   "rest": 2.0,
+   "needs_position": false,
+   "seconds": 0.12,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 1
+   },
+   "push": 0.0,
+   "drums": {
+    "snare": 1.3
+   },
+   "sections": {
+    "drop": 1.1,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [
+    "glitch",
+    "strip"
+   ],
+   "render": "processor"
+  },
+  "echo": {
+   "purpose": "What moved leaves a trace",
+   "use": "Slow motion after a kill",
+   "avoid": "Heavy shaking",
+   "family": "blur",
+   "cost": 0.6,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.4,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "trail": 1
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.2
+   },
+   "curves": [],
+   "against": [
+    "kick"
+   ],
+   "not_after": [
+    "smear"
+   ],
+   "render": "processor"
+  },
+  "bars": {
+   "purpose": "The picture becomes wide",
+   "use": "Before a staged kill",
+   "avoid": "Short clips",
+   "family": "frame",
+   "cost": 0.4,
+   "rest": 6.0,
+   "needs_position": false,
+   "seconds": 0.9,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "framed": 1
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.2,
+    "quiet": 1.3
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "veil": {
+   "purpose": "The picture is white on the hit, stays sharp and clears evenly",
+   "use": "Every kill of a style that has it as its signature, out of black",
+   "avoid": "Without a build-up; more than one a second",
+   "family": "light",
+   "cost": 1.0,
+   "rest": 1.5,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.6,
+    1.2
+   ],
+   "look": {
+    "brighter": 1.2
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.8
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "exposure",
+    "overburn",
+    "impact_frame"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "render": "processor",
+   "evidence": "measured frame by frame in a finished montage"
+  },
+  "defocus": {
+   "purpose": "Blown out and out of focus on the hit, two short flickers, then sharp again",
+   "use": "Hard kills of a fast edit",
+   "avoid": "More than three flickers a second; quiet songs",
+   "family": "blur",
+   "cost": 1.1,
+   "rest": 1.3,
+   "needs_position": false,
+   "seconds": 0.32,
+   "strength": [
+    0.6,
+    1.2
+   ],
+   "look": {
+    "trail": 0.9,
+    "brighter": 0.8
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.8
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "exposure",
+    "overburn",
+    "echo"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "render": "processor",
+   "evidence": "measured frame by frame in a finished montage"
+  },
+  "flicker": {
+   "purpose": "Close, blurred and far too bright on the hit, with a shove and one short flicker",
+   "use": "Every kill of a style that has it as its signature",
+   "avoid": "More than three flickers a second; quiet songs",
+   "family": "blur",
+   "cost": 1.1,
+   "rest": 1.3,
+   "seconds": 0.36,
+   "strength": [
+    0.6,
+    1.2
+   ],
+   "look": {
+    "trail": 0.6,
+    "brighter": 0.9,
+    "shakes": 0.8
+   },
+   "drums": {
+    "kick": 1.2
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.8
+   },
+   "against": [
+    "flash",
+    "exposure",
+    "overburn",
+    "echo",
+    "defocus"
+   ],
+   "not_after": [
+    "flash",
+    "flare"
+   ],
+   "needs_position": false,
+   "push": 0,
+   "curves": [],
+   "render": "processor",
+   "evidence": "measured frame by frame in a tutorial and a finished montage"
+  },
+  "leak": {
+   "purpose": "Coloured light drifts over the picture and leaves just before the hit",
+   "use": "Once, on the way to the best kill",
+   "avoid": "Bright maps; more than once in ten seconds",
+   "family": "tension",
+   "cost": 0.7,
+   "rest": 9.0,
+   "seconds": 0.75,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.5
+   },
+   "drums": {},
+   "sections": {
+    "build": 1.3,
+    "quiet": 1.1
+   },
+   "against": [
+    "dim",
+    "spotlight"
+   ],
+   "not_after": [
+    "flare"
+   ],
+   "needs_position": false,
+   "push": 0,
+   "curves": [],
+   "render": "processor",
+   "evidence": "measured frame by frame in a tutorial and a finished montage"
+  },
+  "smash": {
+   "purpose": "The picture is thrown so hard that it smears",
+   "use": "Explosions on a strong drum",
+   "avoid": "Quiet parts",
+   "family": "shake",
+   "cost": 1.0,
+   "rest": 1.2,
+   "needs_position": false,
+   "seconds": 0.34,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "shakes": 1,
+    "trail": 0.5,
+    "brighter": 0.3
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "kick",
+    "rumble"
+   ],
+   "not_after": [
+    "whip",
+    "slide"
+   ],
+   "render": "processor"
+  },
+  "flip": {
+   "purpose": "The colours change places for half a second",
+   "use": "A kill on a turn of the song",
+   "avoid": "Twice in a row",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.55,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "grey": 0.4,
+    "inverted": 1
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [
+    "drain",
+    "mono_hold"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "bulge": {
+   "purpose": "The lens bends towards the hit and springs back",
+   "use": "Crystal and anchor hits near the centre",
+   "avoid": "While aiming matters",
+   "family": "warp",
+   "cost": 0.9,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "bent": 1,
+    "closer": 0.4
+   },
+   "push": 0.2,
+   "drums": {
+    "kick": 1.25
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.6
+   },
+   "curves": [],
+   "against": [
+    "wave"
+   ],
+   "not_after": [
+    "zoom"
+   ],
+   "render": "processor"
+  },
+  "swing": {
+   "purpose": "The picture tips in space and swings level again",
+   "use": "The last hit of a chain",
+   "avoid": "Fast camera movement",
+   "family": "warp",
+   "cost": 0.9,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.75,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "turned": 1,
+    "shakes": 0.4
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.15
+   },
+   "sections": {
+    "drop": 1.1
+   },
+   "curves": [],
+   "against": [
+    "twist",
+    "tilt"
+   ],
+   "not_after": [
+    "spin"
+   ],
+   "render": "processor"
+  },
+  "rays": {
+   "purpose": "Light streams away from the hit",
+   "use": "Explosions in dark places",
+   "avoid": "Sand and sky",
+   "family": "glow",
+   "cost": 0.9,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.65,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.5,
+    "glows": 1
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "drop": 1.2,
+    "quiet": 1.1
+   },
+   "curves": [],
+   "against": [
+    "crystal_glow",
+    "exposure"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "aura": {
+   "purpose": "A soft glow around everything bright",
+   "use": "Calm songs, after a kill",
+   "avoid": "Bright maps",
+   "family": "glow",
+   "cost": 0.7,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.8,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "glows": 1,
+    "brighter": 0.3
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.3
+   },
+   "curves": [],
+   "against": [
+    "crystal_glow",
+    "exposure"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "sheen": {
+   "purpose": "One band of light runs across",
+   "use": "After a kill, before slow motion",
+   "avoid": "Busy fights",
+   "family": "light",
+   "cost": 0.5,
+   "rest": 6.0,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.5,
+    "lines": 0.4
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {},
+   "curves": [],
+   "against": [
+    "flash"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "mosaic": {
+   "purpose": "Large pixels that get finer until the game is back",
+   "use": "Hard snares, glitchy songs",
+   "avoid": "More than twice in an edit",
+   "family": "graphic",
+   "cost": 0.9,
+   "rest": 8.0,
+   "needs_position": false,
+   "seconds": 0.26,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 1
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.3
+   },
+   "sections": {
+    "drop": 1.1,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "slices"
+   ],
+   "not_after": [
+    "pixels",
+    "glitch"
+   ],
+   "render": "processor"
+  },
+  "heat": {
+   "purpose": "The air shimmers like above a fire",
+   "use": "Lava, anchors, slow passages",
+   "avoid": "Next to other bending",
+   "family": "warp",
+   "cost": 0.6,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.7,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "bent": 0.8
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.2
+   },
+   "curves": [],
+   "against": [
+    "wave",
+    "bulge"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "mirror": {
+   "purpose": "One half shows the other, for a blink",
+   "use": "One hard hit of a hard song",
+   "avoid": "More than twice in an edit",
+   "family": "graphic",
+   "cost": 0.8,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.1,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 0.6,
+    "turned": 0.6
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.4
+   },
+   "curves": [],
+   "against": [
+    "impact_frame"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "stutter": {
+   "purpose": "Every picture stays for a moment, the fight keeps its speed",
+   "use": "Hi-hat rolls and hard snares",
+   "avoid": "While the next hit follows at once",
+   "family": "graphic",
+   "cost": 0.8,
+   "rest": 6.0,
+   "needs_position": false,
+   "seconds": 0.36,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 0.5,
+    "trail": 0.4
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.3
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "echo"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "card": {
+   "purpose": "The clip floats as a small picture on black until the hit",
+   "use": "Once, in a calmer part",
+   "avoid": "Short shots; the best kill",
+   "family": "frame",
+   "cost": 0.6,
+   "rest": 20.0,
+   "needs_position": false,
+   "seconds": 1.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "framed": 1
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.3,
+    "build": 1.2
+   },
+   "curves": [],
+   "against": [],
+   "not_after": [],
+   "render": "processor"
+  },
+  "vortex": {
+   "purpose": "The picture twists around the hit and springs back",
+   "use": "One hard hit on a drop",
+   "avoid": "While aiming matters",
+   "family": "warp",
+   "cost": 1.0,
+   "rest": 7.0,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "bent": 1,
+    "turned": 0.7
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.2
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.4
+   },
+   "curves": [],
+   "against": [
+    "bulge",
+    "twist"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "tile": {
+   "purpose": "The picture shrinks into mirrored copies and snaps back",
+   "use": "Hard snares, fast songs",
+   "avoid": "More than twice in an edit",
+   "family": "warp",
+   "cost": 1.0,
+   "rest": 8.0,
+   "needs_position": false,
+   "seconds": 0.34,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 0.5,
+    "wider": 1
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.25
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.4
+   },
+   "curves": [],
+   "against": [
+    "mirror"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "shatter": {
+   "purpose": "The picture breaks like glass and closes again",
+   "use": "The kill that ends a long fight",
+   "avoid": "Twice in a row",
+   "family": "graphic",
+   "cost": 1.1,
+   "rest": 10.0,
+   "needs_position": false,
+   "seconds": 0.42,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 1,
+    "lines": 0.5
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.2
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.4
+   },
+   "curves": [],
+   "against": [
+    "slices",
+    "mosaic"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "bolt": {
+   "purpose": "Lightning strikes the place of the hit",
+   "use": "Explosions in dark places on a drop",
+   "avoid": "Sand and sky",
+   "family": "light",
+   "cost": 0.9,
+   "rest": 7.0,
+   "needs_position": false,
+   "seconds": 0.24,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 0.5,
+    "lines": 1
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "flash",
+    "overburn"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "glint": {
+   "purpose": "Stars on the brightest places",
+   "use": "Calm songs, totems and crystals",
+   "avoid": "Bright maps",
+   "family": "glow",
+   "cost": 0.6,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "glows": 0.7,
+    "lines": 0.5
+   },
+   "push": 0,
+   "drums": {},
+   "sections": {
+    "quiet": 1.3
+   },
+   "curves": [],
+   "against": [
+    "rays",
+    "aura"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "vhs": {
+   "purpose": "A worn tape: slipping lines and bleeding colours",
+   "use": "Old-school or dark songs",
+   "avoid": "Busy fights",
+   "family": "graphic",
+   "cost": 0.9,
+   "rest": 8.0,
+   "needs_position": false,
+   "seconds": 0.4,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "torn": 1,
+    "split": 0.5
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.2
+   },
+   "sections": {
+    "quiet": 0.8
+   },
+   "curves": [],
+   "against": [
+    "slices"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "rgbtime": {
+   "purpose": "Red and blue lag behind the picture",
+   "use": "Fast camera movement",
+   "avoid": "Standing still, nothing would be seen",
+   "family": "colour",
+   "cost": 0.8,
+   "rest": 5.0,
+   "needs_position": false,
+   "seconds": 0.45,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "split": 1,
+    "trail": 0.7
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.15
+   },
+   "sections": {
+    "drop": 1.2
+   },
+   "curves": [],
+   "against": [
+    "split",
+    "echo"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "solar": {
+   "purpose": "The bright half of the picture turns over",
+   "use": "One hit on a hard snare",
+   "avoid": "More than twice in an edit",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.2,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "inverted": 1
+   },
+   "push": 0,
+   "drums": {
+    "snare": 1.25
+   },
+   "sections": {
+    "drop": 1.2,
+    "quiet": 0.4
+   },
+   "curves": [],
+   "against": [
+    "flip",
+    "impact_frame"
+   ],
+   "not_after": [],
+   "render": "processor"
+  }
+ },
+ "joins": {
+  "flash": {
+   "brighter": 1
+  },
+  "flare": {
+   "brighter": 1
+  },
+  "zoom": {
+   "closer": 1
+  },
+  "spin": {
+   "shakes": 1,
+   "closer": 0.4
+  },
+  "glitch": {
+   "torn": 1
+  },
+  "strip": {
+   "torn": 0.6
+  },
+  "whip": {
+   "shakes": 0.5
+  },
+  "slide": {
+   "shakes": 0.4
+  },
+  "dip": {
+   "darker": 1
+  },
+  "blink": {
+   "darker": 1
+  },
+  "smear": {
+   "trail": 1
+  }
+ }
+}

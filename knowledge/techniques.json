@@ -1,0 +1,210 @@
+[
+ {
+  "id": "double_tap",
+  "topic": "Double tap",
+  "evidence": "sourced",
+  "source": "https://www.mc-mod.net/crystal-pvp-mechanics-explained/",
+  "finding": "Two crystal explosions before the launched opponent lands. Never cut between them.",
+  "used_for": "Chains stay inside one play; placement and outcome are always included."
+ },
+ {
+  "id": "immunity",
+  "topic": "Damage immunity",
+  "evidence": "sourced",
+  "source": "https://www.mc-mod.net/crystal-pvp-mechanics-explained/",
+  "finding": "About 10 ticks (0.5 s) of immunity after a hit; a stronger hit can still count.",
+  "used_for": "Hits up to 0.45 s apart count as one chain."
+ },
+ {
+  "id": "tap_hold",
+  "topic": "Hold after the last tap",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Stay about half a second after the second explosion.",
+  "used_for": "Every play keeps at least 0.4 s after its last hit, 0.7 s after a kill."
+ },
+ {
+  "id": "mostly_cuts",
+  "topic": "Mostly straight cuts",
+  "evidence": "sourced",
+  "source": "https://pixflow.net/blog/cs2-highlight-montage-premiere-pro/",
+  "finding": "Highlight montages use straight cuts most of the time. Written about CS2.",
+  "used_for": "A clean cut is the default; other transitions need a reason."
+ },
+ {
+  "id": "exceptional_only",
+  "topic": "Save effects for one moment",
+  "evidence": "sourced",
+  "source": "https://pixflow.net/blog/cs2-highlight-montage-premiere-pro/",
+  "finding": "Fast zooms and flashes belong to one exceptional play.",
+  "used_for": "Hits have three tiers; only kills and the drop get full effects."
+ },
+ {
+  "id": "game_sound",
+  "topic": "Keep key game sounds",
+  "evidence": "sourced",
+  "source": "https://pixflow.net/blog/cs2-highlight-montage-premiere-pro/",
+  "finding": "The important game sounds must stay audible over the music.",
+  "used_for": "Not used: this app leaves clip sound out on request. Music still ducks slightly on big hits."
+ },
+ {
+  "id": "structure",
+  "topic": "Strongest play on the peak",
+  "evidence": "sourced",
+  "source": "https://pixflow.net/blog/cs2-highlight-montage-premiere-pro/",
+  "finding": "Best play on the musical peak, a quieter stretch before it.",
+  "used_for": "The planner scores play quality times accent strength; the drop counts extra."
+ },
+ {
+  "id": "jugg",
+  "topic": "Jugg",
+  "evidence": "sourced",
+  "source": "https://capcutguide.com/capcut-jugg-edit/",
+  "finding": "A hard shake with a smaller rebound on each beat, quick punch-in or glitch on the cut.",
+  "used_for": "Template Jugg: damped spring on strong beats, glitch cuts."
+ },
+ {
+  "id": "aura",
+  "topic": "Aura edit",
+  "evidence": "sourced",
+  "source": "https://scripthooks.ai/blog/weekly-trends-april-19-2026",
+  "finding": "Slowed phonk, blue glow, colour split, cold or teal-orange grade. The usual freeze frame is left out on purpose.",
+  "used_for": "Template Phonk Aura."
+ },
+ {
+  "id": "flash_limit",
+  "topic": "Flash safety",
+  "evidence": "sourced",
+  "source": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html",
+  "finding": "No more than three flashes in any second.",
+  "used_for": "Strong moments are at least 1.5 s apart; the finished file is measured."
+ },
+ {
+  "id": "sync_limits",
+  "topic": "Audio-visual tolerance",
+  "evidence": "sourced",
+  "source": "https://en.wikipedia.org/wiki/Audio-to-video_synchronization",
+  "finding": "Broadcast limits: roughly 15 to 45 ms early and 45 to 125 ms late, depending on the standard. Measured for speech.",
+  "used_for": "Main hits are placed on the accent; the report counts hits within 40 ms."
+ },
+ {
+  "id": "trap_snare",
+  "topic": "Trap snare",
+  "evidence": "sourced",
+  "source": "https://orphiq.com/resources/bpm-tempo-guide",
+  "finding": "Trap runs at about 130 to 150 BPM in half time with the main snare on beat 3.",
+  "used_for": "Template Snare Hunter weighs snares highest."
+ },
+ {
+  "id": "edge_mirror",
+  "topic": "Mirrored edges",
+  "evidence": "sourced",
+  "source": "https://motionarray.com/learn/after-effects/zoom-blur-transition-after-effects/",
+  "finding": "Motion tile with mirrored edges hides borders in zoom transitions.",
+  "used_for": "All camera effects mirror the picture edge."
+ },
+ {
+  "id": "impact_values",
+  "topic": "Impact values",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Published guides give no exact numbers for PvP edits.",
+  "used_for": "Zoom, shake and decay times were tuned by looking at real frames."
+ },
+ {
+  "id": "raw_sync",
+  "topic": "Raw sync",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Sync by play choice and cuts only. No reliable written definition was found.",
+  "used_for": "Template Raw Sync."
+ },
+ {
+  "id": "flow",
+  "topic": "Flow",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Movement carries across cuts. No reliable written definition was found.",
+  "used_for": "Templates Smooth Flow, Dreamwave and Valorant Flick prefer clips whose camera turns match."
+ },
+ {
+  "id": "overedit",
+  "topic": "Overedit",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "A loose label for heavily layered edits.",
+  "used_for": "Template Overedit, still limited by the tier and flash rules."
+ },
+ {
+  "id": "build_up",
+  "topic": "Build-up",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Save the best for the drop and lead into it.",
+  "used_for": "Template Build and Drop raises play quality over time."
+ },
+ {
+  "id": "glitch",
+  "topic": "Glitch look",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Torn strips and colour split on hits.",
+  "used_for": "Template Glitch Core."
+ },
+ {
+  "id": "vhs",
+  "topic": "VHS look",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Soft colour, scan lines, tracking errors.",
+  "used_for": "Template VHS Tape."
+ },
+ {
+  "id": "manga",
+  "topic": "Manga look",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Flat tones, dots in the shadows, ink edges, negative impact frames.",
+  "used_for": "Template Manga Ink."
+ },
+ {
+  "id": "datamosh",
+  "topic": "Datamosh",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "The old picture is dragged by the movement of the new shot.",
+  "used_for": "Template Datamosh Melt, done with optical flow on finished frames."
+ },
+ {
+  "id": "teal_orange",
+  "topic": "Teal and orange",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Teal shadows, warm highlights.",
+  "used_for": "Template Cinematic."
+ },
+ {
+  "id": "split_tone",
+  "topic": "Split toning",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Different tint for shadows and lights.",
+  "used_for": "Tint, shadow and light values in every template."
+ },
+ {
+  "id": "orton",
+  "topic": "Orton glow",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "A blurred copy blended over the picture.",
+  "used_for": "Template Dreamwave."
+ },
+ {
+  "id": "noir_idea",
+  "topic": "Selective colour",
+  "evidence": "estimate",
+  "source": "",
+  "finding": "Own idea: black and white, except the pink of the crystals.",
+  "used_for": "Templates Crystal Noir and Manga Ink."
+ }
+]
