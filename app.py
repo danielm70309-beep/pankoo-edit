@@ -113,19 +113,18 @@ def act(name, a):
     elif name == "blur": P.paste_blur(a["op"], a.get("text", ""), a.get("name", ""), a.get("id"))
     elif name == "event": P.event(a.pop("media"), a.pop("op"), **a)
     elif name == "beats": P.beats(a["op"], a.get("value", 0))
-    elif name == "generate": P.generate(variation=a.get("variation", False))
+    elif name == "generate": P.generate(variation=a.get("variation", False), watch=True)
     elif name == "shot": P.shot(a.pop("i"), a.pop("op"), **a)
     elif name == "quick": P.quick()
-    elif name == "versions": P.versions(a.get("names"))
-    elif name == "use_version": P.use_version(a["i"])
     elif name == "library": return P.library()
+    elif name == "demo": return {"file": P.example(a["key"])}
     elif name == "template": return P.template(a.pop("op"), **a)
     elif name == "clear_cache": return P.clear_cache()
     elif name == "undo": P.history(True)
     elif name == "redo": P.history(False)
     elif name == "preview": P.make(False, a.get("plain", False))
     elif name == "export": P.make(True)
-    elif name == "cancel": P.cancel.set()
+    elif name == "cancel": P.stop()
     elif name == "save": P.save(a["name"])
     elif name == "open": P.open(a.get("name"))
     elif name == "folder": show_exports(a.get("kind"))
@@ -207,6 +206,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_file(P.edit_thumb(q["f"][0]))
             elif u.path == "/clip":
                 self.send_file(P.clip(q["m"][0])["path"])
+            elif u.path == "/example":
+                self.send_file(P.example_file(q["f"][0]))
             elif u.path == "/music" and P.data["music"]:
                 self.send_file(P.data["music"]["path"])
             elif u.path == "/preview" and P.preview:

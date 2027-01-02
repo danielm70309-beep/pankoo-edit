@@ -1,5 +1,5 @@
 @echo off
-title Pankoo Edit Demo
+title Pankoo Edits
 cd /d "%~dp0"
 set PANKOO_DEMO=1
 if exist "runtime\ready.txt" if exist "ffmpeg\ffmpeg.exe" if exist "ffmpeg\ffprobe.exe" goto run
