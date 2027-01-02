@@ -566,6 +566,40 @@
    ],
    "render": "processor"
   },
+  "close_in": {
+   "purpose": "The light closes on the enemy until the hit",
+   "use": "On a big kill, after the hit before it",
+   "avoid": "If another hit would be hidden",
+   "family": "tension",
+   "cost": 1.2,
+   "rest": 9.0,
+   "needs_position": true,
+   "seconds": 0.42,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 1.2
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.2,
+    "drop": 1.4,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "dim",
+    "spotlight"
+   ],
+   "not_after": [
+    "dip",
+    "blink"
+   ],
+   "render": "processor"
+  },
   "split": {
    "purpose": "Red and blue come apart",
    "use": "Together with a knock or a zoom",
@@ -1742,6 +1776,246 @@
    ],
    "not_after": [],
    "render": "processor"
+  },
+  "window": {
+   "purpose": "The picture floats small over its own dark, blurred copy and rushes back to full size",
+   "use": "Right after a hit on a strong drum",
+   "avoid": "While the next hit is close",
+   "family": "graphic",
+   "cost": 1.0,
+   "rest": 3.0,
+   "needs_position": false,
+   "seconds": 0.5,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "wider": 1,
+    "darker": 0.5
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "card"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "tone": {
+   "purpose": "Blown out on the hit, then the whole picture sinks into one colour",
+   "use": "Chains of hits, a new colour on each",
+   "avoid": "Quiet parts",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 1.5,
+   "needs_position": false,
+   "seconds": 0.6,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 1,
+    "tinted": 1
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "flip",
+    "solar"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "surge": {
+   "purpose": "A fast zoom with a long blur",
+   "use": "Hard drums, to move towards the outcome",
+   "avoid": "Twice within a second",
+   "family": "zoom",
+   "cost": 1.0,
+   "rest": 2.5,
+   "needs_position": false,
+   "seconds": 0.34,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "closer": 1,
+    "trail": 1
+   },
+   "push": 0.3,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "snap_zoom",
+    "pull_out"
+   ],
+   "not_after": [
+    "zoom"
+   ],
+   "render": "processor"
+  },
+  "after": {
+   "purpose": "A second short rush of blur once the hit was seen",
+   "use": "Behind a bright hit",
+   "avoid": "Alone",
+   "family": "zoom",
+   "cost": 0.4,
+   "rest": 1.5,
+   "needs_position": false,
+   "seconds": 0.42,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "trail": 1
+   },
+   "push": 0.1,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "snap_zoom",
+    "pull_out"
+   ],
+   "not_after": [
+    "zoom"
+   ],
+   "render": "processor"
+  },
+  "ink": {
+   "purpose": "The hit melts the picture into purple ink, which sets again within half a second",
+   "use": "One kill of the edit",
+   "avoid": "Twice in a row",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.66,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "tinted": 1,
+    "bent": 1
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "flip",
+    "solar"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "prism": {
+   "purpose": "The light of the hit breaks into coloured light",
+   "use": "One or two kills of the edit",
+   "avoid": "Quiet parts",
+   "family": "colour",
+   "cost": 1.0,
+   "rest": 8.0,
+   "needs_position": false,
+   "seconds": 0.62,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "brighter": 1,
+    "tinted": 1
+   },
+   "push": 0,
+   "drums": {
+    "kick": 1.3,
+    "snare": 1.1
+   },
+   "sections": {
+    "drop": 1.3,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "flip",
+    "solar"
+   ],
+   "not_after": [],
+   "render": "processor"
+  },
+  "omen": {
+   "purpose": "Negative, scan lines and a swirl announce the hit",
+   "use": "Shortly before a strong kill",
+   "avoid": "Twice in a row",
+   "family": "tension",
+   "cost": 1.2,
+   "rest": 9.0,
+   "needs_position": false,
+   "seconds": 0.38,
+   "strength": [
+    0.4,
+    1.2
+   ],
+   "look": {
+    "darker": 1.2
+   },
+   "push": 0.0,
+   "drums": {},
+   "sections": {
+    "build": 1.2,
+    "drop": 1.4,
+    "quiet": 0.5
+   },
+   "curves": [],
+   "against": [
+    "dim",
+    "spotlight"
+   ],
+   "not_after": [
+    "dip",
+    "blink"
+   ],
+   "render": "processor"
   }
  },
  "joins": {
@@ -1778,6 +2052,15 @@
   },
   "smear": {
    "trail": 1
+  },
+  "portal": {
+   "closer": 1
+  },
+  "stack": {
+   "trail": 1
+  },
+  "ring": {
+   "closer": 1
   }
  }
 }
