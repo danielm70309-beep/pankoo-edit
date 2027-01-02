@@ -8,7 +8,7 @@
  ],
  "id": "zayyloll",
  "name": "Zayyloll",
- "about": "Built from Zayy's tutorial and his edit TAKEOVER. A blink of darkness, then the kill blows out, blurs and shakes, each time a little differently. Strong drums hit in between, one clip floats on black. Picking it turns motion blur on.",
+ "about": "Every kill is staged differently: liquid glass, blue or rose light, from blurred into focus. Some clips shoot out sideways and the next one shoots in. In between the fight stays clean. Where the next clip allows it, the camera comes out of the enemy. Only the best kill slows down.",
  "music": "Songs with clear drums and drops",
  "gameplay": "Kills, anchor and crystal chains",
  "values": {
@@ -36,10 +36,12 @@
   "trans": 1,
   "melt": 0.22,
   "transitions": [
+   "stack",
+   "warp",
+   "frame",
    "luma",
-   "push",
-   "whip",
    "zoom",
+   "dip",
    "cut"
   ],
   "longest": 6,
