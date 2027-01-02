@@ -168,7 +168,17 @@ def test_who_died():
         kills, check = fatal.judge(m, menu, hits, list(lines), own, pops, lambda t: True, [t for t, _ in maybe])
         return [round(k[1], 2) for k in kills], [round(d["t"], 2) for d in own], [round(t, 1) for t, _ in check + maybe]
     fight = (2, 2.2, 3.4, 5.0, 5.2, 6.4)
-    assert who(world(), fight) == ([], [], []), "explosions and hits alone"
+
+    def body(start, long):                                  # a red body lies there
+        m = world(); m[:, 1] = 2.0; m[int(start * 60):int((start + long) * 60), 1] = 14; return m
+    trap = line(7.3); trap.trap = True
+    for l in (line(7.3), trap):                             # a slow server, or an anchor, where the game names itself as the killer
+        assert who(body(6.45, 1.0), fight, [l])[0] == [6.4]
+    assert who(body(6.9, 1.0), (2, 3.4), [line(7.3)])[0] == [6.9], "the blast was not seen, the body was"
+    assert who(body(6.45, .25), fight, [line(7.3)])[0] == [], "red for a moment is only a hit"
+    kills, own, check = who(body(6.9, 1.0), fight)
+    assert not kills and check == [6.4], "without a message the last hit is only offered for checking"
+    assert who(world(), fight) == ([], [], [6.4]), "explosions and hits alone: only asked about"
     for late in (0.0, .02, .25, .5, .7):                    # the message may take its time, another crystal may follow
         assert who(world(loot=[(6.4, 12)], gone=[6.4]), fight + (6.7,), [line(6.4 + late)])[0] == [6.4], late
     assert who(world(loot=[(6.4, 12)], gone=[6.4]), fight)[0] == [6.4], "loot and a vanished opponent, chat hidden"
@@ -178,7 +188,7 @@ def test_who_died():
     assert who(world(loot=[(6.4, 12)], gone=[6.4]), fight, [line(6.42), line(6.9, "b", "c")])[0] == [6.4], "a stranger's message right after your kill"
     menu = none.copy(); menu[int(3.42 * 60):int(3.9 * 60)] = True
     m = world(); m[menu, 0] = 2.0                           # totems, pearls and crystals in the slots look like loot
-    assert who(m, fight, menu=menu) == ([], [], []), "an open inventory became a kill"
+    assert who(m, fight, menu=menu) == ([], [], [6.4]), "an open inventory became a kill"
     menu = none.copy(); menu[int(6.7 * 60):int(8 * 60)] = True
     assert who(world(loot=[(6.4, 12)], gone=[6.4]), fight, [line(6.9)], menu=menu)[0] == [6.4], "a kill was lost because the inventory opened after it"
     away = none.copy(); away[int(6.42 * 60):] = True
@@ -186,6 +196,8 @@ def test_who_died():
     red = world(dead=6.42); red[int(6.42 * 60), 4] = .1     # an opponent in your face is red too, but hides the view
     assert who(red, fight, away=away)[1] == []
     assert who(world(dead=6.42), fight)[1] == [], "a red picture with the hotbar still there"
+    card = world(); card[:, 2:4] = (-25, 150); card[int(6.42 * 60):, 2:4] = (.3, 27)
+    assert who(card, fight, away=away)[1] == [], "the grey end card of a recorder after a green world became a death"
     gone = none.copy(); gone[int(5.4 * 60):int(7.4 * 60)] = True
     assert who(world(dead=6.42), fight, away=gone)[1] == [], "the hotbar could not be read before either"
     gone = none.copy(); gone[int(7.0 * 60):int(7.6 * 60)] = True
@@ -231,10 +243,159 @@ def test_your_own_death():
     q.event("c0", "dismiss", t=5.0); q.event("c0", "add", t=13.4, type="player death")
     m = q.data["media"][0]
     assert not m["checks"] and [e["type"] for e in m["events"]] == ["crystal", "player death", "kill"] and m["events"][1]["hand"], m["events"]
-    from montage.project import upgrade
+    from montage.project import marks, upgrade, DETECTOR
+    hand = [{**ev(t, 0, "kill"), "hand": True} for t in (5.3, 9.0)]
+    found = [ev(5.0, 1, "double tap kill"), {**ev(9.2, 2, "kill"), "conf": .7}]
+    assert [e["t"] for e in marks({"events": hand, "detector_version": DETECTOR - 1}, found)] == [9.0], "a kill you had to mark and the same kill found later are one"
+    assert len(marks({"events": hand, "detector_version": DETECTOR}, found)) == 2, "your mark was lost in an ordinary new analysis"
     kept = upgrade({**copy.deepcopy(q.data), "game": "minecraft"})["media"][0]
     assert [e["type"] for e in kept["events"]] == ["player death"] and kept["old"], "what you marked was lost with a new version"
     q.open()
+
+
+def test_long_edit_with_few_clips():
+    """More time than the clips can fill: every clip is in, nothing is searched for twice, and the note gives the real reason."""
+    kill = {"t": 14.0, "type": "kill", "strength": 1.2, "conf": 1, "on": True, "id": 1, "chain": 1, "x": .5, "y": .4}
+    base = {"fps": 60, "grid_fps": 60, "blocked": [], "hidden": [], "inventory": [], "uses": [], "sig": None, "dx": [0] * 400, "dy": [0] * 400, "motion_dt": .05, "detector": "crystal", "duration": 20.0, "deaths": [], "events": [kill]}
+    ms = [{**copy.deepcopy(base), "id": f"c{n}", "name": f"c{n}", "path": f"c{n}"} for n in range(5)]
+    ms[3]["blocked"] = [[12.0, 13.9], [14.1, 20.0]]
+    real, calls = planner.search, []
+    planner.search = lambda *a, **k: calls.append(1) or real(*a, **k)
+    try:
+        p = planner.build(ms, S["music"], templates.resolve("zayyloll"), 140)
+    finally:
+        planner.search = real
+    assert {s["media"] for s in p["shots"]} == {"c0", "c1", "c2", "c4"}, p["notes"]
+    assert any("c3" in n and "too little clean footage" in n for n in p["notes"]) and not any("Raise the length" in n for n in p["notes"]), p["notes"]
+    assert len(calls) <= 3, (len(calls), "the same clips were searched again and again")
+
+
+def test_a_missed_anchor_is_left_out():
+    """An anchor that hit nobody and stops the fight is not shown in front of a kill. In a chain, or with a totem popped, it is."""
+    ev = lambda t, k, kind="anchor", **x: {"t": t, "type": kind, "strength": 1.2 if kind == "kill" else .7, "conf": 1, "on": True, "id": k, "chain": 1, "x": .5, "y": .4, **x}
+    hits = [ev(9.0, 0, "crystal"), ev(9.3, 1, "crystal"), ev(10.0, 2), ev(11.0, 3), ev(11.4, 4, chain=2), ev(12.5, 5, "kill")]
+    m = {"id": "a", "name": "a", "path": "a", "fps": 60, "grid_fps": 60, "blocked": [], "hidden": [], "inventory": [], "uses": [], "sig": None, "dx": [0] * 400, "dy": [0] * 400, "motion_dt": .05, "detector": "crystal", "duration": 20.0, "deaths": [], "events": hits}
+    st = templates.at(templates.resolve("zayyloll"), 0)
+    first = lambda m: min(c["room"][0] for c in planner.plays([m], st, .45, 0, 4.3))
+    assert first(m) >= 10.5, "the missed anchor is in the picture"
+    hits[2]["pop"] = True
+    assert first(m) < 9.0, "an anchor that popped a totem belongs to the combo"
+
+
+def test_a_long_chain_is_shown_whole():
+    """A chain a little longer than the combo may be starts at its first hit. A very long one starts inside, never just at the last hit."""
+    for n, want in ((16, 1), (40, None)):
+        hits = [{"t": round(14 - .32 * (n - 1 - i), 2), "type": "kill" if i == n - 1 else "anchor", "strength": .7, "conf": 1, "on": True, "id": i, "chain": i + 1, "x": .5, "y": .4} for i in range(n)]
+        m = {"id": "a", "name": "a", "path": "a", "fps": 60, "grid_fps": 60, "blocked": [], "hidden": [], "inventory": [], "uses": [], "sig": None, "dx": [0] * 400, "dy": [0] * 400, "motion_dt": .05, "detector": "crystal", "duration": 20.0, "deaths": [], "events": hits}
+        got = planner.plays([m], templates.at(templates.resolve("zayyloll"), 0), .45, 0, 4.3)
+        assert got and all(len(c["events"]) >= 13 for c in got), (n, [len(c["events"]) for c in got])
+        assert not want or max(len(c["events"]) for c in got) == n, "the first hit of the chain is missing"
+
+
+def test_hotbar_of_a_shrunken_recording():
+    """A 1080p game saved as 720p: the hotbar has a size that the game itself never uses at 720p."""
+    from montage import hotbar as hb
+    strip = np.zeros((hb.HOT_H, hb.HOT_W, 3), np.uint8); strip[30:38, 320 - 144:320 - 134] = (20, 20, 230)
+    u = hb.size([strip] * 12, 720)
+    assert u and abs(u - 1.6) < .01, u
+    strip[:] = 0; strip[30:38, 320 - 200:320 - 190] = (20, 20, 230)
+    assert hb.size([strip] * 12, 720) is None, "red somewhere, but no number can be read: not a hotbar"
+
+
+def test_must_be_in_the_edit():
+    """What you tick in Style is really there, in any style, and what you changed on a shot stays yours."""
+    kill = {"t": 14.0, "type": "kill", "strength": 1.2, "conf": 1, "on": True, "id": 1, "chain": 1, "x": .5, "y": .4}
+    base = {"fps": 60, "grid_fps": 60, "blocked": [], "hidden": [], "inventory": [], "uses": [], "sig": None, "dx": [0] * 400, "dy": [0] * 400, "motion_dt": .05, "detector": "crystal", "duration": 20.0, "deaths": [], "events": [kill]}
+    ms = [{**copy.deepcopy(base), "id": f"c{n}", "name": f"c{n}", "path": f"c{n}"} for n in range(7)]
+    want = ["swipe", "clock", "whip", "vhs_hit", "bolt_hit"]
+    for name in ("zayyloll", "kill_impact", "cinematic"):
+        p = planner.build(copy.deepcopy(ms), S["music"], {**templates.resolve(name), "force": want}, 60)
+        kinds, ideas = {s["trans"]["kind"].split()[0] for s in p["shots"]}, set(p["ideas"].values())
+        assert not p["missing"] and {"swipe", "clock", "whip"} <= kinds and {"vhs_hit", "bolt_hit"} <= ideas, (name, p["missing"], kinds, ideas)
+        assert all(not s["ov"].get("transition") and not s["ov"].get("effect") for s in p["shots"]), "it looks as if you had chosen it for the shot"
+    p = planner.build(copy.deepcopy(ms), S["music"], {**templates.resolve("zayyloll"), "force": ["portal"]}, 60)
+    assert p["missing"] == ["portal"] and any("Out of the player" in n for n in p["notes"]), p["notes"]
+    q = Project(); q.open(); q.settings({"force": ["clock", "nonsense", "cut", "vhs_hit", "clock"]})
+    assert q.data["settings"]["force"] == ["clock", "vhs_hit"] and q.style()["force"] == ["clock", "vhs_hit"]
+    q.open()
+
+
+def test_the_long_fight_is_the_main_one():
+    """Two kills in one recording: the one with the long fight is what it was saved for, unless you marked the other one yourself."""
+    def ev(t, k, kind="crystal", **x):
+        return {"t": t, "type": kind, "strength": 1.2 if kind == "kill" else .7, "conf": 1, "on": True, "id": k, "chain": 1, "x": .5, "y": .4, **x}
+    base = {"fps": 60, "grid_fps": 60, "blocked": [], "hidden": [], "inventory": [], "uses": [], "sig": None, "dx": [0] * 400, "dy": [0] * 400, "motion_dt": .05, "detector": "crystal", "duration": 20.0, "deaths": []}
+    for hand in (False, True):
+        ms = [{**base, "id": f"c{n}", "name": f"c{n}", "path": f"c{n}", "events": [ev(4.0, 0, "kill", hand=hand)] + [ev(12.0 + .45 * k, k + 1, chain=k + 1) for k in range(6)] + [ev(14.7, 7, "kill", chain=7)]} for n in range(5)]
+        p = planner.build(ms, S["music"], templates.resolve("zayyloll"), 60)
+        ends = [[e["src"] if "src" in e else e["t"] for e in s["impacts"] if e["type"] == "kill"] for s in p["shots"]]
+        starts = [s["src"] for s in p["shots"]]
+        assert len(starts) == 5 and (any(s < 5 for s in starts) if hand else all(s > 8 for s in starts)), (hand, starts, ends)
+
+
+def test_every_forced_effect_finds_a_place():
+    """Many ticked transitions at once: the ones that need much time get the long cuts, and a cut that is taken is given up if that makes room."""
+    from montage import director
+    def shots(leads):
+        out, t = [], 0.0
+        for n, lead in enumerate(leads):
+            out.append({"media": f"c{n}", "src": 5.0, "start": t, "end": t + lead + 1.2, "impacts": [{"t": t + lead}], "calm": False, "ov": {}, "speed": 1.0, "tempo": "flat"}); t += lead + 1.2
+        return out
+    ms = [{"id": f"c{n}", "duration": 30.0, "blocked": [], "inventory": [], "deaths": [], "events": []} for n in range(8)]
+    old, director.behind = director.behind, lambda p, by_id: 0.6
+    try:
+        for leads in ([1, .9, 2, .6, .8, 1.5, .7], [1, 2, .8, .5, .9, .6, .75], [1, .5, .6, .8, 1.4, .8, .9]):
+            sh = shots(leads); force = ["circle", "ring", "stack", "frame", "swipe", "whip"]
+            assert director.placed(sh, ms, [], force) == [], leads
+            got = {s["ov"]["transition"].split()[0]: s["impacts"][0]["t"] - s["start"] for s in sh if s["ov"].get("transition")}
+            assert set(got) == set(force) and got["stack"] >= 1.3 and got["ring"] >= .72, (leads, got)
+    finally:
+        director.behind = old
+
+
+def test_card_and_processor_agree():
+    """Slides, swipes and rushes are drawn on the graphics card if there is one. Without it the picture is the same, only slower."""
+    from montage import effects, gpu
+    rng = np.random.default_rng(4)
+    ims = [cv2.resize(rng.integers(20, 235, (27, 48, 3), np.uint8), (1280, 720), interpolation=cv2.INTER_CUBIC) for _ in range(4)]
+    enters, grow = [0.0, 0.75, 1.15], 1.79
+    todo = [lambda: effects.rushed(ims[0], 1.1, 0.08)]
+    for t in (0.05, 0.4, 0.8, 1.2, 1.85, 2.0):
+        some = [im if there else None for im, there in zip(ims, effects.visible(enters, t, grow))]
+        assert any(im is not None for im in some)
+        assert np.array_equal(effects.stack(some, enters, t, grow), effects.stack(ims, enters, t, grow)), (t, "a picture that was left out can be seen")
+        todo.append(lambda some=some, t=t: effects.stack(some, enters, t, grow))
+    was = gpu.ON
+    try:
+        for n, f in enumerate(todo):
+            gpu.ON = False; a = f()
+            gpu.ON = True; b = f()
+            assert cv2.PSNR(a, b) > 42, (n, cv2.PSNR(a, b))
+    finally:
+        gpu.ON = was
+    code = "import sys; sys.path.insert(0, sys.argv[1]); from montage import render; assert 'scipy' not in sys.modules"
+    r = subprocess.run([sys.executable, "-c", code, str(Path(planner.__file__).parent.parent)], capture_output=True, text=True)
+    assert r.returncode == 0, "the drawing workers load what only the analysis needs: " + r.stderr[-200:]
+
+
+def test_cancel_while_planning():
+    """Cancel works during "Choosing plays and cuts" too, at once, and the page has one song player of its own."""
+    p = Project(); p.open()
+    p.job = {"running": True, "cancel": False, "stopping": False, "kind": "edit", "text": "", "done": 0}
+    def raised():
+        raise render.Cancelled()
+    token = planner.halt.set(raised)
+    try:
+        planner.build(copy.deepcopy(S["media"]), S["music"], templates.resolve("zayyloll"), 20)
+        raise AssertionError("planning went on")
+    except render.Cancelled:
+        pass
+    finally:
+        planner.halt.reset(token)
+    import re
+    page = (Path(planner.__file__).parent / "web" / "index.html").read_text("utf-8")
+    names = re.findall(r"^(?:async )?function (\w+)\(", page, re.M)
+    assert len(names) == len(set(names)), ("one function replaces another", sorted(n for n in set(names) if names.count(n) > 1))
 
 
 def test_the_combo_leads_to_the_kill():
@@ -731,7 +892,7 @@ def test_blended_clips_keep_their_speed():
     b["trans"]["power"] = 0
     a["end"] = b["start"]
     try:
-        render.reveal = lambda old, new, kind, u, power=1: (seen.append((old.copy(), new.copy())), real(old, new, kind, u))[1]
+        render.reveal = lambda old, new, kind, u, **how: (seen.append((old.copy(), new.copy())), real(old, new, kind, u, **how))[1]
         i = plan["shots"].index(both[0][1])
         jobs = render.jobs_for({**plan, "shots": plan["shots"][:i - 1] + [a, b] + plan["shots"][i + 1:]}, ms, S["music"], look, EXPORT, D, False)[0]
         render.segment(jobs[i])
@@ -1070,6 +1231,266 @@ def test_critic_finds_faults():
     assert [x["fault"] for x in critic.judge(edit("clean"), np.zeros(0), loud)] == ["no sound"]
 
 
+def test_only_a_player_is_jumped_into():
+    """The outline for the jump into the player: a standing figure counts, a block, a flat piece and your own totem below do not."""
+    from montage import shape
+    def body(x, y, k=1.0):
+        m = np.zeros((shape.H, shape.W), np.uint8)
+        for a, b, c, d in ((8, 0, 24, 16), (0, 16, 32, 42), (8, 42, 24, 70)):
+            m[int(y + b * k):int(y + d * k), int(x + a * k):int(x + c * k)] = 1
+        return m
+    assert shape.like(body(220, 70)) > 0.9, shape.like(body(220, 70))
+    assert shape.like(body(220, 150)) == 0                  # low in the picture: your own hand, totem or a dropped item
+    block = np.zeros((shape.H, shape.W), np.uint8); block[80:150, 200:270] = 1
+    assert shape.like(block) == 0
+    assert shape.spot("no such recording.mp4", 1.0, [0.5]) is None
+
+
+def test_crystal_in_front_of_a_name():
+    """A crystal that grows together with a name behind it is still seen to explode; a pink patch without a cage is no crystal."""
+    from montage import crystal
+    def world(what):
+        f = np.zeros((360, 640, 3), np.uint8); f[:] = (60, 120, 90)
+        f[86:92, 200:460] = (205, 190, 165)                 # a light line behind everything, like a name or the horizon
+        if what == "crystal":
+            cv2.rectangle(f, (300, 110), (339, 139), (40, 40, 45), -1)
+            f[112:120, 304:336] = (200, 70, 190)            # only a part of the core can be seen
+            for q in (((320, 76), (370, 126), (320, 176), (270, 126)), ((320, 96), (350, 126), (320, 156), (290, 126))):
+                cv2.polylines(f, [np.array(q)], True, (215, 200, 175), 5)
+        if what == "skin":
+            f[92:150, 300:318] = (200, 70, 190)
+        if what == "shade":                                 # just placed in a cave: dull sides, and a thin cage far around them
+            f[:] = (62, 62, 62)
+            f[115:155, 305:345] = (121, 64, 107)
+            for r in (38, 44, 50):
+                cv2.polylines(f, [np.array(((325, 135 - r), (325 + r, 135), (325, 135 + r), (325 - r, 135)))], True, (150, 145, 128), 2)
+        if what == "dull skin":                             # the same colour on a player, without a cage
+            f[:] = (62, 62, 62)
+            f[100:170, 300:335] = (121, 64, 107)
+        return f
+    for what, wanted in (("crystal", 1), ("skin", 0), ("shade", 1), ("dull skin", 0)):
+        w = crystal.Watcher()
+        got = [w.step(i, world(what if 3 <= i < 8 else ""), 0.0, 0.0, 1.0) for i in range(14)]
+        assert [h[0] for h in got if h] == [8] * wanted, (what, got)
+
+
+def test_light_follows_the_enemy():
+    """The way of the enemy survives a wrong find; too few or wild finds mean None. The calm part is small on black and full on the hit."""
+    from montage import fx, shape
+    true = [(-0.4 + 0.05 * k, 3e5, 0.2 + 0.03 * k, 0.4, 0.5) for k in range(7)]
+    way, tall = shape.line(true[:3] + [(-0.25, 2e5, 0.9, 0.1, 0.2)] + true[4:])
+    assert abs(way[0][1] - 0.2) < 0.03 and abs(way[-1][1] - 0.38) < 0.03 and abs(tall - 0.5) < 0.02, way
+    assert shape.line(true[:2]) is None and shape.line([(s[0], 1e3, *s[2:]) for s in true]) is None
+    assert shape.line([(-0.4 + 0.05 * k, 3e5, x, 0.4, 0.5) for k, x in enumerate((0.1, 0.9, 0.3, 0.7, 0.05, 0.6))]) is None
+    assert shape.line([(s[0], s[1], s[2] + 0.6, *s[3:]) for s in true]) is None        # leaves the picture
+    c = {"fx": "close_in", "t": 5.0, "p": 1.0, "len": 0.4, "who": way, "size": tall}
+    s = {"shut": None}
+    fx.apply(s, 4.8, c)
+    assert s["shut"][1] == tall and way[0][1] < s["shut"][2][0] < way[-1][1], s
+    from montage import director
+    keep, shape.chase = shape.chase, lambda path, t, n: (way, tall)
+    try:                                                    # slow motion after the kill may not switch it off, before the kill it does
+        shot = lambda rate: {"media": "a", "src": 10.0, "start": 3.0, "main": 5.0, "rate": rate, "cues": [{"fx": "close_in", "t": 5.0, "len": 0.3}]}
+        after, before = shot([[5.0, 1.0], [5.1, 0.4], [5.8, 1.0]]), shot([[4.5, 1.0], [4.6, 0.4], [4.9, 0.4], [5.0, 1.0]])
+        director.chased([after, before], [{"id": "a", "path": "x"}])
+    finally:
+        shape.chase = keep
+    assert after["cues"][0].get("who") == way and "who" not in before["cues"][0]
+    k = lambda t, c: (lambda s: (fx.apply(s, t, c), s["card"])[1][0])({"card": (1,)})
+
+
+def test_warp_and_colours_apart():
+    """Warp starts five pictures before the cut, in eight directions, never shows a border, and is gone soon. Colours apart really splits them."""
+    from montage import effects, project
+    st = templates.at(templates.resolve("zayyloll"), 0); lv = [0, 255, 90, 60]; tb = effects.grade_tables(lv, st)
+    g = np.full((180, 320, 3), 140, np.uint8); cv2.rectangle(g, (140, 70), (180, 110), (20, 20, 20), -1); q = effects.Painter((320, 180), (320, 180), "crop")
+    a = {**staged("zayy_hit"), "cues": [], "start": 0.0, "end": 5.0}
+    plain = q.draw(g.copy(), effects.frame_state(3.5, a, None, st), st, tb, 1, lv).astype(int)
+    for kind in sorted(k for k in project.KINDS if k.startswith("warp")) + ["rgb"]:
+        b = {**a, "start": 5.0, "end": 9.0, "trans": {"kind": kind, "power": 1.0, "why": ""}}
+        draw = lambda t, s, n: q.draw(g.copy(), effects.frame_state(t, s, n, st), st, tb, 1, lv).astype(int)
+        moved = lambda o: np.abs(o - plain).mean()
+        out, come = draw(4.99, a, b), draw(5.01, b, None)
+        assert abs(moved(draw(4.996, b, None)) - moved(draw(5.0, b, None))) < 0.5, (kind, "the first picture of the new clip is not moved")
+        assert moved(draw(4.8, a, b)) < 1 and min(moved(out), moved(come)) > (0.2 if kind == "rgb" else 1) and moved(draw(5.5, b, None)) < 1, kind
+        assert min(out[:4].min(), out[-4:].min(), out[:, :4].min(), out[:, -4:].min()) > 15, (kind, "a black border")
+    assert np.abs(out[..., 0] - out[..., 2]).max() > 40
+    assert sum(k.startswith("warp") for k in project.KINDS) == 8
+
+
+def test_swipe():
+    """Small, out to one side, a moment of black, in from the other side, and full size for the first hit. Never small for long."""
+    from montage import effects
+    tr = {"kind": "swipe right", "span": 0.62, "hold": 0.4}
+    out = lambda t: effects.swiped(tr, t, True, 0.0, 5.0)
+    come = lambda t: effects.swiped(tr, t, False, 5.0, 9.0)
+    assert out(4.37) is None and abs(out(4.6)[0] - 0.66) < 0.02 and out(4.6)[1] == 0 and out(4.7)[1] > 0.3 and out(4.86)[1] > 0.83
+    assert come(5.0)[1] < -0.83 and abs(come(5.3)[1]) < 0.04 and come(5.5)[0] > 0.95 and come(5.9) is None
+    st = templates.at(templates.resolve("zayyloll"), 0); g = np.full((180, 320, 3), 120, np.uint8); lv = [0, 255, 90, 60]; tb = effects.grade_tables(lv, st)
+    q = effects.Painter((320, 180), (320, 180), "crop")
+    a = {**staged("zayy_hit"), "cues": [], "start": 0.0, "end": 5.0}; b = {**staged("zayy_hit"), "cues": [], "start": 5.0, "end": 9.0, "trans": {**tr, "power": 1.0}}
+    draw = lambda t, s, n: q.draw(g.copy(), effects.frame_state(t, s, n, st), st, tb, 1, lv)
+    assert draw(4.9, a, b).max() < 12 and draw(4.6, a, b)[90, 160].mean() > 80 and draw(4.6, a, b)[5, 5].max() < 5 and draw(5.45, b, None)[90, 160].mean() > 80
+
+
+def test_slides_show_other_clips():
+    """Sliding clips stop and play one after another, on drums, with combos the edit shows nowhere else, and never with a kill."""
+    from montage import director, effects, fx, shape
+    heard = [0.3, 0.55, 0.9, 1.1, 1.5, 1.82, 2.4]
+    enters, grow = director.stages(heard, 2.1)
+    assert len(enters) >= 3 and enters[0] == 0 and all(t in heard for t in [*enters[1:], grow]) and all(b - a >= 0.38 for a, b in zip(enters, [*enters[1:], grow])) and grow <= 1.92, (enters, grow)
+    assert director.stages(heard, 0.7)[0] == [0.0], "no time for a second clip"
+    at = effects.slid(enters[1] - 0.02, enters, grow)
+    assert abs(at[1][0] - effects.SWIPE[1]) < 0.03 and abs(at[1][1]) < 0.05 and at[2] is None, at       # it stands still in the middle before the next one comes
+    end = effects.slid(grow + 0.3, enters, grow)
+    assert abs(end[-1][0] - 1) < 1e-6 and abs(end[-1][1]) < 1e-6 and not any(end[1:-1]), end
+    ims = [np.full((90, 160, 3), v, np.uint8) for v in (40, 90, 140, 190)][:len(enters) + 1]
+    for j, t in enumerate([*enters[1:], grow]):
+        assert abs(int(effects.stack(ims, enters, t - 0.02, grow)[45, 80, 0]) - int(ims[j + 1][0, 0, 0])) <= 2, "the middle shows the clip whose turn it is"
+    walls = {"path": "x", "duration": 20.0, "events": [{"t": 2.0, "type": "crystal", "strength": 0.5}, {"t": 9.0, "type": "crystal", "strength": 0.4}, {"t": 13.0, "type": "kill", "strength": 1.0}, {"t": 12.6, "type": "double tap", "strength": 0.9}]}
+    media_ = [{**copy.deepcopy(walls), "id": k, "same_as": k} for k in "abcd"]
+    shots = [{"media": k, "src": 11.0, "start": 4.0 * n, "end": 4.0 * n + 3.5} for n, k in enumerate("ab")]
+    assert director.spares(shots, media_, 1, enters, []) == [], "a single hit, or an anchor blown up somewhere, is not worth a look"
+    for m in media_:
+        m["events"] += [{"t": 5.0, "type": "anchor", "strength": 0.9}, {"t": 9.3, "type": "crystal", "strength": 0.5}, {"t": 9.6, "type": "double tap", "strength": 0.9}]
+    look, shape.glance = shape.glance, lambda path, a, n: (1.5, 0.1, [120, 128, 128])
+    try:
+        got = director.spares(shots, media_, 1, enters, [])
+    finally:
+        shape.glance = look
+    assert all(8.7 < x["src"] < 9.0 for x in got), ("a combo is shown from just before its first hit", got)
+    assert got and len({x["media"] for x in got}) == len(got) and not {x["media"] for x in got} & set("ab"), got
+    assert all(x["src"] + x["len"] < 12.6 or x["src"] > 13.0 for x in got), "a kill is never given away"
+    light = [fx.strobe(k / 240)[0] for k in range(120)]
+    peaks = sum(a < b >= c and b > 0.3 for a, b, c in zip([0, *light], light, [*light[1:], 0]))
+    assert peaks == 2, f"two flashes on a kill, not {peaks}"
+    close = [{"cues": [{"fx": "flicker", "t": t} for t in (1.0, 1.6, 3.0)]}]; director.gentle(close, [])
+    assert [bool(c.get("once")) for c in close[0]["cues"]] == [False, True, False], "two hits in one second may not flash four times"
+    tone = [{"id": "dark", "levels": [0, 200, 60, 80]}, {"id": "sand", "levels": [0, 250, 130, 80]}]
+    lit = [{"media": "dark", "cues": [{"fx": "flicker", "t": 1.0}, {"fx": "flicker", "t": 3.7}]}, {"media": "sand", "start": 4.0, "trans": {"kind": "cut"}, "cues": []}]; director.gentle(lit, tone)
+    assert [bool(c.get("once")) for c in lit[0]["cues"]] == [False, True], "a cut into a bright place is a flash too"
+
+
+def test_sliding_clips_and_second_rush():
+    """The new clip shoots up from below while both get small, the old one goes on above it, the new one is whole again."""
+    from montage import effects, fx
+    h, w = 180, 320
+    a, b = np.full((h, w, 3), (40, 40, 200), np.uint8), np.full((h, w, 3), (200, 90, 30), np.uint8)
+    f = [effects.reveal(a, b, "stack", u) for u in (0.01, 0.24, 0.5, 0.995)]
+    assert f[0][h // 2, w // 2, 2] > 180 and f[1][2, w // 2, 2] > 180 and f[1][h // 2, w // 2, 0] > 180 and f[2][h // 2, w // 2, 0] > 180 and abs(int(f[3].mean()) - int(b.mean())) < 6
+    assert f[1][h // 2, 12].max() < 12 and f[1][h - 6, w // 2].max() < 12, "small on plain black"
+    s = dict(scale=1.0, x=0.0, y=0.0, radial=0.0); fx.apply(s, 10.05, {"fx": "after", "p": 1.0, "len": 0.42, "t": 10.0}); assert s["radial"] == 0       # first the outcome is seen
+    fx.apply(s, 10.26, {"fx": "after", "p": 1.0, "len": 0.42, "t": 10.0}); assert s["radial"] > 0.1
+
+
+def test_hits_burn_out_and_never_go_missing():
+    """Light on a kill keeps black black and makes colours stronger, the smear has one direction, and the two small clips move like one camera."""
+    from montage import approach, director, effects, fx, review
+    s = [dict(scale=1.0, x=0.0, y=0.0, radial=0.0, soft=0.0, blown=0.0, expo=0.0, ca=0.0, blur=(0.0, 0.0)) for _ in range(3)]
+    for axis, one in enumerate(s):
+        fx.apply(one, 10.0, {"fx": "flicker", "t": 10.0, "p": 1.0, "len": 0.36, "v": 1, "axis": axis, "push": 0.0})
+        assert one["blown"] > 0.8 and one["soft"] > 0.5, one       # light and colour first, the picture after a quarter of a second
+        late = dict(scale=1.0, x=0.0, y=0.0, radial=0.0, soft=0.0, blown=0.0, expo=0.0, ca=0.0, blur=(0.0, 0.0)); fx.apply(late, 10.24, {"fx": "flicker", "t": 10.0, "p": 1.0, "len": 0.36, "v": 1, "axis": axis, "push": 0.0})
+        assert late["soft"] < 0.05, late
+    assert s[0]["blur"][0] > 0.05 > s[0]["blur"][1] and s[1]["blur"][1] > 0.05 > s[1]["blur"][0] and s[2]["radial"] > 0.05 and max(s[2]["blur"]) < 0.01
+    for name, ph in approach.ALL.items():                   # the second look may not take a style its own ideas away
+        st = {"approach": name, "build": "none"}
+        for idea in [ph.get("motif"), *ph.get("motifs", [])]:
+            assert idea not in fx.IDEAS or all(review.belongs({"idea": idea, "fx": f}, st) for f, _, _ in fx.IDEAS[idea][1]), (name, idea)
+    assert not review.belongs({"idea": "bolt", "fx": "bolt"}, {"approach": "zayy", "build": "none"})
+    assert director.stands("zayy_smash", {"force_shake": 1.0}) and not director.stands("zayy_smash", {"force_shake": 0.3}) and director.stands("zayy_hit", {"force_shake": 1.0})
+    (k0, y0), (o0, _) = effects.stacked(0.05, 0.55); (k1, y1), (o1, far) = effects.stacked(0.4, 0.55); (k2, y2), _ = effects.stacked(0.85, 0.55)
+    assert k0 > k1 and y0 > y1 > -0.01 and o0 > o1 and far < -0.4 and k2 > 0.9 and abs(y2) < 0.02
+
+
+def test_outline_must_be_a_player():
+    """A wall next to the player can have the right shape. Its colours go on behind the outline, those of a player do not."""
+    from montage import shape
+    rng = np.random.default_rng(3); im = np.clip(rng.normal(110, 12, (360, 640, 3)), 0, 255).astype(np.uint8)
+    m = np.zeros((360, 640), np.uint8); cv2.rectangle(m, (290, 90), (350, 270), 1, -1)
+    wall = shape.own(m, im)
+    im[m > 0] = np.clip(rng.normal((200, 40, 160), 10, (int(m.sum()), 3)), 0, 255)
+    assert wall < 0.5 < 0.75 < shape.own(m, im), (wall, shape.own(m, im))
+
+
+def test_frame_circle_and_closing_light():
+    """The growing frame stands on the dark old clip, the circle opens out of black, the light closes before the hit and never on it."""
+    import types
+    from montage import effects, fx
+    h, w = 180, 320
+    a, b = np.full((h, w, 3), 100, np.uint8), np.full((h, w, 3), 200, np.uint8)
+    f = effects.reveal(a, b, "frame", 0.4)
+    assert f[h // 2, w // 2].mean() > 190 and f[4, 4].mean() < 50, "the frame does not stand out from the old clip"
+    assert abs(effects.reveal(a, b, "frame", 0.01).mean() - 100) < 8 and (effects.reveal(a, b, "frame", 0.99) == b).all()
+    i = [effects.reveal(a, b, "iris", u) for u in (0.005, 0.33, 0.62, 1.0)]
+    assert i[0].mean() > 90 and i[1].mean() < 5 and i[2][h // 2, w // 2].mean() > i[2][2, 2].mean() + 50 and (i[3] == b).all()
+    q = types.SimpleNamespace(w=w, h=h)
+    g = np.full((h, w, 3), 120, np.uint8); cv2.rectangle(g, (150, 60), (160, 110), (0, 0, 250), -1); cv2.rectangle(g, (150, 125), (160, 135), (250, 0, 0), -1)
+    three = effects.Painter.close_in(q, g.copy(), 0.3, 0.5, 0.5, 0.3, [(150, 60), (160, 60), (160, 110), (150, 110)])
+    red = lambda x, y: int(three[y, x, 2]) > 2 * int(three[y, x, 0]); step = int(0.085 * w)
+    assert red(155, 85) and red(155 - step, 85) and red(155 + step, 85) and three[130, 155, 0] > 2 * three[130, 155, 2] and abs(int(three[130, 155 - step, 0]) - int(three[130, 155 - step, 2])) < 8, "only the enemy may be there three times"
+    light = [effects.Painter.close_in(q, b.copy(), u, 0.4, 0.4, 0.3) for u in (0.1, 0.5, 0.95)]
+    assert light[0].mean() > light[1].mean() > light[2].mean() and light[2][int(0.4 * h), int(0.4 * w)].mean() > 100 and light[2][-4, -4].mean() < 3
+    c = {"fx": "close_in", "t": 5.0, "p": 1.0, "len": 0.4, "x": 0.4, "y": 0.4}
+    for t, on in ((4.5, False), (4.8, True), (5.0, False), (5.02, False)):
+        s = {"shut": None}
+        fx.apply(s, t, c)
+        assert bool(s["shut"]) == on, t
+
+
+def test_zoom_may_move_the_cut():
+    """If the enemy only stands well a moment too early, the cut moves to an earlier loud drum. The hits stay on the song."""
+    from montage import director, planner, shape
+    def shot(media, a, b, src, hits):
+        return {"media": media, "start": a, "end": b, "src": src, "main": hits[-1], "ov": {}, "locked": False, "impacts": [{"t": t, "type": "kill"} for t in hits]}
+    keep = shape.spot, director.philosophy
+    director.philosophy = lambda v: {"portal": True}
+    shape.spot = lambda path, t, offsets: (offsets[-1], None, 0.9, np.zeros(3, np.float32), None) if abs(t - 4.7) < 0.01 else None
+    try:
+        media = [{"id": x, "path": x, "duration": 30.0} for x in "ab"]
+        style = {"no_joins": [], "trans": 1}
+        for drum, last, wanted in ((9.7, 9.0, 9.7), (9.7, 9.5, 10.0), (None, 9.0, 10.0)):
+            shots = [shot("a", 5.0, 10.0, 3.0, [last]), shot("b", 10.0, 14.0, 5.0, [10.8, 13.0])]
+            for s in shots:
+                s["trans"] = {"kind": "cut"}
+            music = {"onsets": [{"t": drum, "s": 0.9, "band": "kick"}] if drum else []}
+            before = float(planner.source_time(shots[1], 10.8))
+            director.portals(shots, media, [style, style], music)
+            assert abs(shots[1]["start"] - wanted) < 1e-3 and shots[0]["end"] == shots[1]["start"], (drum, last, shots[1]["start"])
+            assert abs(float(planner.source_time(shots[1], 10.8)) - before) < 1e-3 and (shots[1]["trans"]["kind"] == "portal") == (wanted < 10)
+    finally:
+        shape.spot, director.philosophy = keep
+
+
+def test_zoom_wants_an_upright_player():
+    """The jump out of the player needs somebody who stands straight in the middle, not sideways, leaning or at the edge."""
+    from montage import shape
+    def man(x=240, turn=0, side=False):
+        m = np.zeros((270, 480), np.uint8)
+        for a, b, c, d in (((-5, 60, 5, 76), (-5, 77, 5, 110), (-4, 111, 4, 150), (4, 84, 22, 90)) if side else ((-9, 60, 9, 78), (-18, 79, 18, 112), (-9, 113, 9, 150))):
+            cv2.rectangle(m, (x + a, b), (x + c, d), 1, -1)
+        return cv2.warpAffine(m, cv2.getRotationMatrix2D((x, 105), turn, 1), (480, 270), flags=cv2.INTER_NEAREST)
+    good = shape.pose(man())
+    assert good > 0.8, good
+    for name, m in (("leaning", man(turn=20)), ("edge", man(x=370)), ("sideways", man(side=True)), ("nobody", np.zeros((270, 480), np.uint8))):
+        assert shape.pose(m) < 0.4, (name, shape.pose(m))
+
+
+def test_readable_means_fewer_effects():
+    """Readability at 100 %: fewer effects, none so weak that it is only a twitch, and never a dark moment without the hit."""
+    ms, count = killers(), {}
+    for name in ("zayyloll", "ht2_focus", "impact", "combo_rush"):
+        for r in (0.5, 1.0):
+            p = planner.build(ms, S["music"], templates.resolve(name, {**templates.SLIDERS, "readability": r}), 24)
+            g = review.groups(p["shots"])
+            count[r] = count.get(r, 0) + len(g)
+            weak = [(c["fx"], c["p"]) for x in g for c in x[3] if fx.FAMILY[c["fx"]] == "shake" and c["p"] < 0.25]
+            dark = [x[:2] for x in g if {c["fx"] for c in x[3]} == {"blackout"}]
+            assert r < 1 or not weak and not dark, (name, weak, dark)
+            assert r < 1 or not [c for s in p["shots"] for c in s["cues"] if c["idea"] == "pulse" and c["fx"] in ("window", "tone", "surge", "kick")], name
+    assert 0 < count[1.0] <= count[0.5], count
+
+
 def test_new_effects_and_your_choice():
     """Every added effect changes the picture, ends again, and can be chosen for one kill by hand."""
     from montage import director, effects, fx, templates
@@ -1085,7 +1506,7 @@ def test_new_effects_and_your_choice():
     nxt = {"trans": {"kind": "cut", "power": 0}}
     draw = lambda cues, t: p.draw(img.copy(), effects.frame_state(t, shot(cues), nxt, st), st, tb, 1, lv).astype(int)
     plain = draw([], 0.05)
-    for name in ("smash", "flip", "bulge", "swing", "rays", "aura", "sheen", "mosaic", "heat", "mirror", "vortex", "tile", "shatter", "bolt", "glint", "vhs", "solar"):
+    for name in ("smash", "flip", "bulge", "swing", "rays", "aura", "sheen", "mosaic", "heat", "mirror", "vortex", "tile", "shatter", "bolt", "glint", "vhs", "solar", "window", "tone", "surge"):
         n = fx.KNOWN[name]["seconds"]
         c = [{"fx": name, "t": 0.0, "p": 1.0, "len": n, "v": 0, "sign": 1, "idea": "x"}]
         most = max(np.abs(draw(c, n * k) - plain).mean() for k in (0.1, 0.3, 0.5))
@@ -1098,12 +1519,18 @@ def test_new_effects_and_your_choice():
         assert any(name in names for names in fx.KINDS.values()), f"{name} has no switch"
     card = [{"fx": "card", "t": 0.0, "p": 1.0, "len": 2.0, "v": 0, "sign": 1, "idea": "pulse"}]
     small, full = draw(card, -1.0), draw(card, 0.05)
-    assert small[:10].mean() < 2 and small[80:100, 140:180].mean() > 30, "the card is not a picture on black"
+    assert 2 < small[:10].mean() < 0.6 * plain[:10].mean() and small[80:100, 140:180].mean() > 30, "the card does not float over its own dark picture"
     assert np.abs(full - plain).mean() < 0.01, "the card covers the hit"
     for way in ("push left", "push right", "push up", "push down", "circle", "clock", "blocks", "blinds", "flip3d"):
         a, b = np.full((h, w, 3), 40, np.uint8), np.full((h, w, 3), 200, np.uint8)
         v = [effects.reveal(a, b, way, u).mean() for u in (0.02, 0.5, 0.98)]
         assert v[0] < 60 and v[2] > 180 and (v[0] < v[1] < v[2] or way == "flip3d"), (way, v)
+    a, b, m = np.full((h, w, 3), 40, np.uint8), np.full((h, w, 3), 200, np.uint8), np.zeros((270, 480), np.uint8)
+    m[90:200, 210:260] = 1                                  # into the player: the old clip inside the outline, then only the new one
+    inside = [effects.portal(a, b, m, u) for u in (0.01, 0.5, 1.0)]
+    share = [(x < 100).mean() for x in inside]
+    assert share[0] == 1 and not any((effects.portal(a, b, m, u, 0.02) < 100).mean() == 0 for u in (0.1, 0.4, 0.7)), "it does not start inside the player"
+    assert share[0] > 2 * share[1] > 0 and share[2] == 0 and (inside[2] == b).all(), share
     assert all(k in fx.IDEAS for k in fx.PICKS)
     m = {"id": "m", "events": [], "grid_fps": 60, "width": w, "height": h, "levels": lv}
     for pick in [*fx.PICKS, "none"]:                        # what was chosen stands, whatever the style thinks
@@ -1120,21 +1547,106 @@ def test_zayyloll():
     ms, kinds = killers(), set()
     for seed in (1, 2, 3, 4):
         st = templates.resolve("zayyloll"); p = planner.build(ms, S["music"], st, 30, seed=seed); kinds |= {s["trans"]["kind"].split()[0] for s in p["shots"]}
-        assert kinds <= {"cut", "luma", "push", "whip", "zoom", "dip"}, kinds
-        hits = [c["t"] for s in p["shots"] for c in s["cues"] if c["fx"] == "flicker"]; landed = [h["t"] for s in p["shots"] for h in s["impacts"]]
-        assert len(hits) >= 0.6 * len(p["shots"]) and all(min(abs(t - k) for k in landed) < 1e-3 for t in hits)
-        assert all(b - a >= 1.0 for a, b in zip(hits, hits[1:])), hits
+        assert kinds <= {"cut", "luma", "push", "strip", "whip", "zoom", "dip", "frame", "iris", "portal", "swipe", "stack", "warp", "rgb", "spin", "slide", "smear", "glitch", "circle", "flip3d", "pixels"}, kinds
+        bright = sorted({c["t"] for s in p["shots"] for c in s["cues"] if c["fx"] in ("flicker", "tone", "smash")}); play = {c["t"] for s in p["shots"] for c in s["cues"] if c["idea"] == "pulse"}; landed = [h["t"] for s in p["shots"] for h in s["impacts"]]
+        assert all(min(abs(t - k) for k in landed) < 1e-3 for t in bright if t not in play) and not any(d - a < 1.0 for a, d in zip(bright, bright[3:])), bright
+        ideas = [next((c["idea"] for c in s["cues"] if abs(c["t"] - s["main"]) < 2e-3 and c["idea"] != "pulse"), None) for s in p["shots"] if not s.get("calm")]
+        assert all(ideas) and not any(a == b for a, b in zip(ideas, ideas[1:])), ideas      # every kill gets a move, never the same one twice in a row
+        for s in p["shots"]:                                # what happens between the hits is over before the next one, and never in your own death
+            extra = [c for c in s["cues"] if c["idea"] == "pulse" and c["fx"] != "card"]
+            assert all(c["t"] + c["len"] < h["t"] for c in extra for h in s["impacts"] if "kill" in h["type"] and h["t"] > c["t"] - 0.02), extra
+            assert not s.get("calm") or all(c["t"] < s["impacts"][-1]["t"] - 1.4 for c in extra), extra
+        extra = sorted(c["t"] for s in p["shots"] for c in s["cues"] if c["idea"] == "pulse" and c["fx"] != "card")      # rare, and never a shake
+        assert all(b - a > 4.4 for a, b in zip(extra, extra[1:])) and not any(c["idea"] == "pulse" and c["fx"] in ("kick", "split", "bulge", "twist") for s in p["shots"] for c in s["cues"]), extra
+        assert sum(bool(s.get("tempo")) for s in p["shots"]) <= 1, [s.get("tempo") for s in p["shots"]]      # only the best kill may slow down
         assert sum(c["fx"] == "leak" for s in p["shots"] for c in s["cues"]) <= 2
-    assert "luma" in kinds
+    assert "swipe" in kinds and not any(c["fx"] in ("window", "card") for s in p["shots"] for c in s["cues"]), kinds
     st = templates.at(st, 0); g = np.full((180, 320, 3), 90, np.uint8); cv2.rectangle(g, (100, 40), (200, 140), (30, 60, 160), -1); lv = [0, 255, 90, 60]
     q = effects.Painter((320, 180), (320, 180), "crop"); tb = effects.grade_tables(lv, st)
-    light = [float(q.draw(g.copy(), effects.frame_state(t, staged("zayy_hit"), None, st), st, tb, 1, lv).mean()) for t in (-.5, -.012, 0, .0525, .105, .5)]
+    light = [float(q.draw(g.copy(), effects.frame_state(t, staged("zayy_hit"), None, st), st, tb, 1, lv).mean()) for t in (-.5, -.012, 0, .105, .17, .5)]      # measured on his hits: white, dark after 0.1 s, a second light after 0.17 s
     assert light[1] < 0.5 * light[0] and light[2] > 1.5 * light[0] and light[3] < light[2] and light[4] > light[3] and abs(light[5] - light[0]) < 4, light
     old, new = np.zeros((90, 160, 3), np.uint8), np.full((90, 160, 3), 100, np.uint8); old[:, 80:] = 230
     assert (effects.reveal(old, new, "luma", 0) == old).all() and (effects.reveal(old, new, "luma", 1) == new).all()
     half = effects.reveal(old, new, "luma", .5); assert half[45, 20, 0] > 90 and half[45, 140, 0] > 200
     first = {**staged("zayy_hit"), "start": -2.0, "trans": {"kind": "cut", "power": 0, "why": "opening"}}
     assert effects.frame_state(-2.0, first, None, st)["black"] > .95 and effects.frame_state(-1.2, first, None, st)["black"] < .01
+
+
+def test_small_pictures_are_whole():
+    """A recording read at half its size shows the same picture, not stripes."""
+    from montage import render
+    m = S["media"][0]
+    full = next(iter(render.take(m, 1.0, 1, 60, False)))
+    w, h = m["width"] // 4 * 2, m["height"] // 4 * 2
+    half = next(iter(render.take({**m, "width": w, "height": h}, 1.0, 1, 60, False)))
+    assert half.shape[:2] == (h, w) and cv2.absdiff(cv2.resize(full, (w, h), interpolation=cv2.INTER_AREA), half).mean() < 4
+
+
+def test_glitch_and_swirl_before_the_hit():
+    """Both lead into the hit: clearly seen before it, gone on it, and never in the kill itself."""
+    st = templates.at(templates.resolve("zayyloll"), 0); g = np.random.default_rng(5).integers(30, 200, (18, 32, 3)).astype(np.uint8)
+    g, lv = cv2.resize(g, (320, 180), interpolation=cv2.INTER_CUBIC), [5, 235, 100, 80]
+    q, tb = effects.Painter((320, 180), (320, 180), "crop"), effects.grade_tables(lv, st)
+    draw = lambda idea, t: q.draw(g.copy(), effects.frame_state(t, staged(idea), None, st), st, tb, 1, lv).astype(int)
+    for idea in ("zayy_glitch", "zayy_swirl"):
+        calm = draw(idea, -1.5)
+        assert max(np.abs(draw(idea, t) - calm).mean() for t in (-.3, -.25, -.2, -.1, -.05)) > 12, idea
+        assert not any(effects.frame_state(t, staged(idea), None, st).get("omen") for t in (-1.5, 0.0, 0.02, 0.5)), idea
+        assert np.abs(draw(idea, 0.9) - calm).mean() < 1.5, idea
+
+
+def test_the_end_shows_the_player():
+    """The last enemy in front of the small picture, then half a second of black. No second comes twice, and nothing happens if nobody stands well."""
+    from montage import director, shape
+    man = np.zeros((1080, 1920), np.uint8)
+    for a, b, c, d in ((-36, 240, 36, 312), (-72, 313, 72, 448), (-36, 449, 36, 600)):
+        cv2.rectangle(man, (960 + a, b), (960 + c, d), 255, -1)
+    keep, ms, st = (shape.stands, shape.stood), killers(), templates.resolve("zayyloll")
+    try:
+        shape.stands, shape.stood = lambda path, a, b: [(0.95, round(b - 0.2, 3))], lambda path, a, b: (0.0, man, 0.95, np.zeros(3, np.float32), np.zeros((1080, 1920, 3), np.uint8))
+        p = planner.build(ms, S["music"], st, 24, seed=3); last = p["shots"][-1]; f = last["front"]
+        assert last["impacts"][-1]["t"] < f["t"] < f["still"] < f["out"] < last["end"] and abs(last["end"] - f["out"] - director.OUT - 0.5) < 2e-3, f
+        for s in p["shots"]:
+            a, b = planner.src_start(s), planner.src_end(s)
+            assert s["media"] != f["media"] or f["one"] or not (f["src"] < b and f["at"] > a), (f, a, b)
+        assert not [i["note"] for i in planner.inspect(p, ms, S["music"], st) if i["hard"] and not i["ok"]]
+        again = planner.finish(copy.deepcopy(p), ms, S["music"], st)      # worked on once more: the same ending, not a second one
+        assert again["shots"][-1]["front"] == f and abs(again["length"] - p["length"]) < 1e-3, again["shots"][-1].get("front")
+        shape.stands = lambda path, a, b: []
+        p = planner.build(ms, S["music"], {**st, "force": ["front"]}, 24, seed=3)
+        assert not p["shots"][-1].get("front") and "front" in p["missing"]
+    finally:
+        shape.stands, shape.stood = keep
+
+
+def test_arrange_again_brings_other_effects():
+    """Edit after edit of the same clips: what was not seen yet comes first."""
+    ms, st, past, seen, old = killers(), templates.resolve("zayyloll"), [], set(), None
+    for seed in range(1, 6):
+        av = {"ideas": old["ideas"], "joins": old["joins"], "past": past[:8]} if old else None
+        p = planner.build(copy.deepcopy(ms), S["music"], st, 30, seed=seed, avoid=av)
+        ideas = set(p["ideas"].values())
+        assert len(ideas - seen) >= 0.5 * len(ideas), (seed, ideas, seen)
+        seen |= ideas; old = p; past.insert(0, {"ideas": sorted(ideas), "joins": p["joins"]})
+    assert len(seen) >= 14, seen
+
+
+def test_every_effect_can_be_shown():
+    """The little videos in Style: every name on the page is known, and a wrong name or an empty project is answered plainly."""
+    from montage import example
+    page = (Path(planner.__file__).parent / "web" / "index.html").read_text("utf8")
+    assert all(example.known(k) for k in [*fx.PICKS, "portal", "front", *(k for k in templates.CUTS if k != "cut")]) and not example.known("x")
+    for gone in ('id="second"', 'id="refs"', "Mix in a second style", "Learn from edits you like"):
+        assert gone not in page, gone
+    q = Project(); q.open()
+    outside = "/".join(("..", "..", "projects", "autosave.json"))
+    for bad in (lambda: q.example("zayy_hit"), lambda: q.example_file(outside), lambda: q.example_file("nothing.mp4")):
+        try:
+            bad()
+        except ValueError as e:
+            assert str(e)
+        else:
+            raise AssertionError("no plain answer")
 
 
 def test_flashes_are_counted_right():
@@ -1715,15 +2227,13 @@ def test_project():
     assert p.data["plan"] == first
     p.shot(1, "lock"); p.generate(variation=True); assert not wait(p)["error"], p.job
     assert first["shots"][1]["cluster"] in [s["cluster"] for s in p.data["plan"]["shots"]], "a locked play was lost"
-    p.versions(["impact", "cinematic", "combo_rush"]); assert not wait(p)["error"], p.job
-    assert len(p.data["versions"]) >= 2 and p.data["versions"][0]["plan"]["shots"] != p.data["versions"][1]["plan"]["shots"]
-    assert all(v["song"] and v["clips"] for v in p.data["versions"])
-    p.versions(); assert not wait(p)["error"], p.job
-    ways = [templates.at(templates.resolve(v["settings"]["style"]), 0)["approach"] for v in p.data["versions"]]
-    assert len(ways) == len(set(ways)) >= 2, ways           # really different ways of editing
-    p.use_version(1); assert p.data["settings"]["style"] == p.data["versions"][1]["settings"]["style"]
     p.settings({"export": {"height": 360}})
-    p.quick(); assert not wait(p)["error"], p.job
+    p.generate(variation=True, watch=True); assert not wait(p)["error"], p.job
+    assert p.preview and Path(p.preview["file"]).exists(), "the preview did not come by itself"
+    p.generate(variation=True, watch=True); stop = time.time() + 120
+    while not p.job.get("yields") and p.job["running"] and time.time() < stop:
+        time.sleep(0.02)
+    p.quick(); assert not wait(p)["error"], p.job            # the preview gives way to the export
     assert p.report and Path(p.report["file"]).exists() and all(s["seconds"] is not None for s in p.job["stages"])
     # Another song must not analyse the clips again
     p.add([D / "s150.wav"]); assert not wait(p)["error"], p.job
