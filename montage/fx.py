@@ -7,6 +7,7 @@ an effect looks the same at 30 and at 120 fps.
 FX: kind of effect -> (family, cost, seconds before it may return, needs a located hit)"""
 import json
 import math
+import numpy as np
 import sys
 from pathlib import Path
 
@@ -15,7 +16,7 @@ BOOK = json.loads((_home if _home.exists() else Path(getattr(sys, "_MEIPASS", ".
 KNOWN, JOINS, ARC = BOOK["effects"], BOOK["joins"], BOOK["arc"]
 FX = {k: (e["family"], e["cost"], e["rest"], e["needs_position"]) for k, e in KNOWN.items()}
 FAMILY = {k: v[0] for k, v in FX.items()}
-BEFORE = {"creep", "tilt", "dim", "blackout", "drain", "outline_build", "lens", "bars", "leak"}      # these build up to their moment
+BEFORE = {"omen", "creep", "tilt", "dim", "blackout", "drain", "outline_build", "lens", "bars", "leak", "close_in"}      # these build up to their moment
 
 # Whole ideas. An idea is one main movement with at most two things that support it, in the order an editor would place them:
 # (effect, strength, options). level: hero = the best moment, major = a kill that earned it, minor = a chain or a pop.
@@ -38,31 +39,47 @@ IDEAS = {
     "white_out_hero": ("hero", [("blackout", 1.0, {"v": 1, "len": 0.55}), ("veil", 1.0, {"len": 0.5}), ("drift", 0.8, {})]),
     "focus_hero": ("hero", [("blackout", 1.0, {"v": 2, "len": 0.3}), ("defocus", 1.1, {"len": 0.38}), ("kick", 0.7, {})]),
     "blink_hero": ("hero", [("blackout", 1.0, {"v": 2, "len": 0.26}), ("kick", 1.25, {})]),
-    "zayy_hero": ("hero", [("blackout", 1.0, {"v": 2, "len": 0.17}), ("flicker", 1.1, {"v": 1, "len": 0.42}), ("leak", 1.0, {"len": 0.75})]),
+    "zayy_hero": ("hero", [("blackout", 0.57, {"v": 1, "len": 0.5}), ("flicker", 1.1, {"v": 1, "len": 0.42}), ("leak", 1.0, {"len": 0.75}), ("after", 1.0, {"len": 0.42})]),
     # --- kills that earned a treatment
-    "white_out": ("major", [("blackout", 1.0, {"v": 1, "len": 0.45}), ("veil", 0.95, {"len": 0.5})]),
+    "white_out": ("major", [("blackout", 1.0, {"v": 1, "len": 0.45}), ("flicker", 0.9, {"v": 1, "len": 0.4}), ("veil", 0.45, {"len": 0.45})]),
     "focus_hit": ("major", [("blackout", 0.95, {"v": 2, "len": 0.23}), ("defocus", 1.0, {"len": 0.32})]),
-    "zayy_smash": ("major", [("blackout", 1.0, {"v": 2, "len": 0.15}), ("smash", 1.15, {"len": 0.4})]),
-    "zayy_flip": ("major", [("blackout", 1.0, {"v": 2, "len": 0.15}), ("flicker", 0.8, {"v": 1, "len": 0.3}), ("flip", 1.0, {"len": 0.62})]),
-    "zayy_warp": ("major", [("blackout", 1.0, {"v": 2, "len": 0.15}), ("flicker", 0.7, {"v": 1, "len": 0.24}), ("bulge", 1.1, {"len": 0.55})]),
-    "zayy_rays": ("major", [("flicker", 0.8, {"v": 1, "len": 0.34}), ("rays", 1.1, {"len": 0.7})]),
-    "zayy_hit": ("major", [("blackout", 1.0, {"v": 2, "len": 0.16}), ("flicker", 1.0, {"len": 0.36})]),
+    "zayy_close_hero": ("hero", [("close_in", 1.0, {"len": 0.44}), ("flicker", 1.1, {"v": 1, "len": 0.42}), ("leak", 0.9, {"len": 0.7})]),
+    "zayy_close": ("major", [("close_in", 1.0, {"len": 0.42}), ("flicker", 1.0, {"v": 1, "len": 0.36})]),
+    "zayy_smash": ("major", [("blackout", 0.75, {"v": 1, "len": 0.5}), ("smash", 1.2, {"len": 0.5}), ("after", 0.8, {"len": 0.42})]),
+    "zayy_flip": ("major", [("blackout", 0.57, {"v": 1, "len": 0.5}), ("flicker", 0.8, {"v": 1, "len": 0.3}), ("flip", 1.0, {"len": 0.62})]),
+    "zayy_warp": ("major", [("blackout", 0.57, {"v": 1, "len": 0.5}), ("flicker", 0.7, {"v": 1, "len": 0.24}), ("bulge", 1.35, {"len": 0.8})]),
+    "zayy_melt": ("major", [("flicker", 0.9, {"v": 1, "len": 0.3}), ("heat", 3.0, {"len": 0.6}), ("defocus", 0.5, {"len": 0.13})]),
+    "zayy_focus": ("major", [("blackout", 0.84, {"v": 1, "len": 0.5}), ("defocus", 1.0, {"len": 0.34}), ("after", 0.9, {"len": 0.46})]),
+    "zayy_rays": ("major", [("flicker", 0.8, {"v": 1, "len": 0.34}), ("rays", 1.7, {"len": 0.7})]),
+    "zayy_tone": ("major", [("blackout", 0.57, {"v": 1, "len": 0.5}), ("tone", 1.0, {"len": 0.62}), ("kick", 0.8, {})]),
+    "zayy_window": ("major", [("blackout", 1.0, {"v": 2, "len": 0.1}), ("window", 1.0, {"len": 0.5}), ("kick", 0.8, {})]),
+    "zayy_drain": ("major", [("drain", 1.3, {"v": 1, "len": 0.45}), ("blackout", 1.0, {"v": 2, "len": 0.12}), ("flicker", 1.05, {"v": 1, "len": 0.36}), ("after", 0.8, {"len": 0.42})]),
+    "zayy_bars": ("major", [("bars", 1.1, {"v": 1, "len": 0.4}), ("flicker", 1.05, {"v": 1, "len": 0.36}), ("after", 0.8, {"len": 0.42})]),
+    "zayy_ink": ("major", [("ink", 1.0, {"len": 0.66}), ("after", 0.8, {"len": 0.42})]),
+    "zayy_prism": ("major", [("blackout", 1.0, {"v": 1, "len": 0.5}), ("prism", 1.0, {"len": 0.62})]),
+    "zayy_surge": ("major", [("flicker", 0.8, {"v": 1, "len": 0.3}), ("surge", 1.0, {"len": 0.34})]),
+    "zayy_glitch": ("major", [("omen", 1.0, {"v": 0, "len": 0.28}), ("exposure", 0.9, {"len": 0.35}), ("kick", 1.0, {}), ("split", 1.0, {})]),
+    "zayy_swirl": ("major", [("omen", 1.0, {"v": 1, "len": 0.38}), ("exposure", 0.9, {"len": 0.35}), ("pull_out", 0.9, {}), ("kick", 0.6, {})]),
+    "tick_tone": ("minor", [("tone", 0.85, {"len": 0.44})]),
+    "tick_surge": ("minor", [("surge", 0.8, {"len": 0.26})]),
+    "tick_window": ("minor", [("window", 1.0, {"len": 0.42})]),
+    "zayy_hit": ("major", [("blackout", 0.8, {"v": 1, "len": 0.5}), ("flicker", 1.0, {"len": 0.36}), ("after", 0.9, {"len": 0.44})]),
     "blink_hit": ("major", [("blackout", 1.0, {"v": 2, "len": 0.2}), ("kick", 1.1, {})]),
     "punch_in": ("major", [("snap_zoom", 1.0, {"v": 0}), ("radial", 0.8, {})]),
     "punch_stay": ("major", [("snap_zoom", 0.9, {"v": 2}), ("crush", 0.6, {})]),
     "overshoot": ("major", [("snap_zoom", 1.0, {"v": 1}), ("split", 0.6, {})]),
     "reveal": ("major", [("pull_out", 1.0, {}), ("exposure", 0.7, {})]),
     "reveal_echo": ("major", [("pull_out", 0.9, {}), ("echo", 0.8, {})]),
-    "knock": ("major", [("kick", 1.1, {}), ("split", 0.7, {})]),
+    "knock": ("major", [("kick", 1.5, {}), ("split", 1.3, {})]),
     "knock_dark": ("major", [("dim", 0.7, {"len": 0.35}), ("kick", 1.0, {})]),
-    "roll": ("major", [("twist", 1.0, {}), ("crush", 0.7, {})]),
-    "quake": ("major", [("rumble", 1.0, {}), ("exposure", 0.5, {})]),
+    "roll": ("major", [("twist", 1.6, {}), ("crush", 0.7, {})]),
+    "quake": ("major", [("rumble", 1.3, {}), ("exposure", 0.5, {})]),
     "shock": ("major", [("wave", 1.0, {}), ("kick", 0.5, {})]),
     "shock_soft": ("major", [("wave", 0.8, {}), ("drift", 1.0, {})]),
     "spot": ("major", [("spotlight", 1.0, {}), ("drift", 0.9, {})]),
     "trace": ("major", [("outline_trace", 1.0, {}), ("drift", 0.8, {})]),
     "ink": ("major", [("impact_frame", 0.9, {"v": 0}), ("kick", 0.8, {})]),
-    "negative": ("major", [("impact_frame", 0.8, {"v": 2}), ("radial", 0.8, {})]),
+    "negative": ("major", [("impact_frame", 1.3, {"v": 2}), ("radial", 0.8, {})]),
     "glow": ("major", [("crystal_glow", 1.0, {"len": 0.7}), ("exposure", 0.6, {}), ("drift", 0.8, {})]),
     "wind_up": ("major", [("creep", 0.9, {"len": 0.7}), ("snap_zoom", 0.7, {"v": 0})]),
     "lean": ("major", [("tilt", 0.9, {"len": 0.8}), ("exposure", 0.5, {})]),
@@ -71,30 +88,30 @@ IDEAS = {
     "torn": ("major", [("slices", 0.8, {}), ("split", 0.8, {})]),
     "burn": ("major", [("overburn", 0.7, {"len": 0.22}), ("drift", 0.9, {})]),
     "flashcut": ("major", [("flash", 0.9, {}), ("snap_zoom", 0.7, {"v": 0})]),
-    "slow_look": ("major", [("drift", 1.4, {})]),            # nothing on the hit itself: the camera only goes closer afterwards
+    "slow_look": ("major", [("drift", 2.2, {})]),            # nothing on the hit itself: the camera only goes closer afterwards
     "light_only": ("major", [("dim", 0.9, {"len": 0.6}), ("exposure", 0.8, {})]),
     "smash_hit": ("major", [("smash", 1.0, {})]),
     "bulge_hit": ("major", [("bulge", 1.0, {}), ("split", 0.5, {})]),
-    "swing_hit": ("major", [("swing", 1.0, {})]),
-    "rays_hit": ("major", [("rays", 1.0, {}), ("drift", 0.7, {})]),
+    "swing_hit": ("major", [("swing", 1.9, {})]),
+    "rays_hit": ("major", [("rays", 2.2, {}), ("drift", 0.7, {})]),
     "pixel_hit": ("major", [("mosaic", 0.9, {}), ("kick", 0.5, {})]),
-    "heat_hit": ("major", [("heat", 1.0, {})]),
+    "heat_hit": ("major", [("heat", 2.6, {})]),
     "mirror_hit": ("major", [("mirror", 0.9, {}), ("kick", 0.8, {})]),
-    "sheen_hit": ("major", [("sheen", 1.0, {}), ("drift", 0.8, {})]),
-    "aura_hit": ("major", [("aura", 1.0, {}), ("pull_out", 0.6, {})]),
+    "sheen_hit": ("major", [("sheen", 1.7, {}), ("drift", 0.8, {})]),
+    "aura_hit": ("major", [("aura", 2.4, {}), ("pull_out", 0.6, {})]),
     "stutter_hit": ("major", [("stutter", 1.0, {}), ("crush", 0.6, {})]),
     "vortex_hit": ("major", [("vortex", 1.0, {})]),
     "tile_hit": ("major", [("tile", 1.0, {})]),
     "shatter_hit": ("major", [("shatter", 1.0, {}), ("kick", 0.5, {})]),
     "bolt_hit": ("major", [("bolt", 1.0, {}), ("kick", 0.7, {})]),
     "glint_hit": ("major", [("glint", 1.0, {}), ("drift", 0.7, {})]),
-    "vhs_hit": ("major", [("vhs", 1.0, {})]),
+    "vhs_hit": ("major", [("vhs", 1.6, {})]),
     "rgbtime_hit": ("major", [("rgbtime", 1.0, {}), ("kick", 0.6, {})]),
     "solar_hit": ("major", [("solar", 1.0, {}), ("kick", 0.7, {})]),
     "flip_hit": ("major", [("flip", 1.0, {}), ("kick", 0.6, {})]),
     # --- chains, pops, single good hits
     "tick_flicker": ("minor", [("flicker", 0.62, {"v": 1, "len": 0.2})]),
-    "tick_smash": ("minor", [("smash", 0.6, {"len": 0.22})]),
+    "tick_smash": ("minor", [("smash", 0.75, {"len": 0.5})]),
     "tick_bulge": ("minor", [("bulge", 0.5, {"len": 0.3})]),
     "steps": ("minor", [("step_in", 1.0, {})]),
     "tick_glow": ("minor", [("crystal_glow", 0.7, {"len": 0.3})]),
@@ -109,16 +126,25 @@ IDEAS = {
 }
 ZOOMS = {"snap_zoom", "pull_out", "creep", "step_in", "drift"}      # the picture visibly comes closer or opens up
 # What the switches in the Adjust tab turn off: name -> effects
-KINDS = {"zoom": tuple(sorted(ZOOMS)), "shake": ("kick", "twist", "rumble", "tilt", "smash"), "flash": ("flash", "exposure", "overburn", "veil", "defocus", "flicker", "leak"), "glow": ("crystal_glow",),
-         "dark": ("dim", "blackout"), "grey": ("drain", "mono_hold"), "negative": ("impact_frame",), "outline": ("outline_build", "outline_trace", "lens"),
-         "wave": ("wave",), "glitch": ("split", "slices"), "punch": ("crush",), "rush": ("radial",), "echo": ("echo",), "spot": ("spotlight",), "bars": ("bars",), "warp": ("bulge", "swing", "heat", "vortex", "tile", "shatter"), "rays": ("rays", "sheen", "aura", "glint", "bolt"), "flip": ("flip", "solar"), "pixels": ("mosaic", "mirror", "stutter", "vhs", "rgbtime"), "card": ("card",), "pulse": ("breathe",)}
+KINDS = {"zoom": tuple(sorted(ZOOMS)), "shake": ("kick", "twist", "rumble", "tilt", "smash"), "flash": ("flash", "exposure", "overburn", "veil", "defocus", "flicker", "leak"), "glow": ("crystal_glow", "prism"),
+         "dark": ("dim", "blackout", "close_in"), "grey": ("drain", "mono_hold"), "negative": ("impact_frame",), "outline": ("outline_build", "outline_trace", "lens"),
+         "wave": ("wave",), "glitch": ("split", "slices", "omen"), "punch": ("crush",), "rush": ("radial", "surge", "after"), "echo": ("echo",), "spot": ("spotlight",), "bars": ("bars",), "warp": ("ink", "bulge", "swing", "heat", "vortex", "tile", "shatter", "window"), "rays": ("rays", "sheen", "aura", "glint", "bolt"), "flip": ("flip", "solar", "tone"), "pixels": ("mosaic", "mirror", "stutter", "vhs", "rgbtime"), "card": ("card",), "pulse": ("breathe",)}
 # What you can put on a kill yourself, with the names the program shows
-PICKS = {"zayy_hit": "Blackout and flicker shake", "zayy_smash": "Blackout and smash", "zayy_flip": "Colour flip with flicker", "zayy_warp": "Lens warp with flicker", "zayy_hero": "Coloured light, then flicker shake",
+PICKS = {"zayy_close": "Light closes on the enemy", "zayy_tone": "Coloured hit", "zayy_melt": "Liquid glass", "zayy_focus": "Blackout, then into focus", "zayy_window": "Floating picture", "zayy_surge": "Long zoom blur", "zayy_ink": "Purple ink", "zayy_prism": "Rainbow light", "zayy_drain": "Black and white, colour on the kill", "zayy_bars": "Cinema bars, then the hit", "zayy_hit": "Blackout and flicker shake", "zayy_smash": "Blackout and smash", "zayy_flip": "Colour flip with flicker", "zayy_warp": "Lens warp with flicker", "zayy_hero": "Coloured light, then flicker shake", "zayy_glitch": "Green glitch, then the hit", "zayy_swirl": "Swirl, then the hit",
          "blink_hit": "Blackout and one shake", "white_out": "Blackout, back in white", "focus_hit": "Blackout, out of focus", "smash_hit": "Smash", "punch_in": "Zoom punch", "reveal": "Zoom out", "knock": "Shake with colour split",
          "roll": "Roll", "quake": "Earthquake", "bulge_hit": "Lens warp", "swing_hit": "3D swing", "flip_hit": "Colour flip", "stutter_hit": "Stutter", "vortex_hit": "Vortex", "tile_hit": "Mirror tiles", "shatter_hit": "Shattered glass", "bolt_hit": "Lightning", "glint_hit": "Star glints", "vhs_hit": "VHS tape", "rgbtime_hit": "Colours lag behind", "solar_hit": "Solarize", "pixel_hit": "Pixels", "mirror_hit": "Mirror", "torn": "Glitch",
          "ink": "Comic frame", "negative": "Negative frame", "rays_hit": "Light rays", "aura_hit": "Deep glow", "sheen_hit": "Light sweep", "burn": "Burst of light", "glow": "Crystal glow", "heat_hit": "Heat waves", "shock": "Shock wave",
          "trace": "Glowing outline", "spot": "Spotlight", "grey_hit": "Grey hold", "silence": "Colour drain", "reveal_echo": "Echo trail", "lean": "Leaning horizon", "slow_look": "Slow drift"}
 FREEZES = ("freeze_ink", "freeze_trace")                    # the director stops the time for these
+def strobe(q, once=False):
+    """(light, darkness) q seconds after a hit, measured on 106 hits of five edits: white, dark at 0.1 s, a second and weaker light at 0.17 s, over at 0.35 s.
+    Two flashes and never more, for eyes that cannot take it."""
+    if once:                                                # right after another hit: one light and no more, see director.gentle
+        return math.exp(-q / 0.09) * (q < 0.3), 0.0
+    at = lambda xs, ys: float(np.interp(q, xs, ys))
+    return at((0, 0.05, 0.085, 0.12, 0.165, 0.2, 0.27, 0.34), (1, 1, 0.2, 0, 0.62, 0.42, 0.1, 0)), at((0.05, 0.085, 0.115, 0.15), (0, 1, 0.8, 0))
+
+
 LENGTH = {k: e["seconds"] for k, e in KNOWN.items()}
 EASES = {"zoom": ("expo", "cubic", "back"), "release": ("cubic", "sine")}
 
@@ -185,7 +211,7 @@ def noise(t, seed):
 def reach(c):
     """(seconds before, seconds after) its moment in which a cue can change the picture."""
     n, k = c["len"], c["fx"]
-    if k in ("creep", "tilt", "dim", "drain", "outline_build", "lens", "blackout", "leak"):
+    if k in ("omen", "creep", "tilt", "dim", "drain", "outline_build", "lens", "blackout", "leak", "close_in"):
         return n, {"tilt": 0.6, "creep": 0.2, "lens": 0.12, "drain": 0.45}.get(k, 0.05)
     if k == "bars":
         return n, n + 0.7
@@ -297,26 +323,36 @@ def apply(s, t, c):
     elif k == "defocus":
         if d >= -0.004:
             most(s, "soft", min(p, 1.2) * (1 - ease("smooth", (d / n - 0.4) / 0.6)))
-            most(s, "blown", min(p, 1.1) * math.exp(-max(d, 0) / 0.11) * (0.3 + 0.7 * math.cos(math.pi * max(d, 0) / 0.085) ** 2) * (d < 0.255))      # the hit and two flickers, not more
+            light, dark = strobe(max(d, 0), c.get("once"))
+            most(s, "blown", min(p, 1.1) * light)
+            s["expo"] -= 0.9 * min(p, 1.1) * dark
     elif k == "flicker":                                    # close, blurred and far too bright on the hit, knocked sideways
         if d >= -0.004:                                     # 0: one dark picture and one more flicker, never more, for eyes that cannot take it, 1: the light falls out evenly
             q = max(d, 0.0)
-            wave = 1.0 if v == 1 or q > 0.105 else 0.5 + 0.5 * math.cos(2 * math.pi * q / 0.105)
-            most(s, "soft", min(0.5 * p, 0.6) * (1 - ease("smooth", q / (0.5 * n))))
-            most(s, "blown", min(p, 1.1) * math.exp(-q / (0.15 if v == 1 else 0.17)) * wave * (q < 0.26))
-            s["expo"] -= 1.0 * p * (1 - wave) * math.exp(-q / 0.12) * (q < 0.21)
+            light, dark = strobe(q, c.get("once"))
+            most(s, "soft", min(0.72 * p, 0.8) * (1 - ease("smooth", (q - 0.05) / 0.22)))      # the eye sees light and colour first, the picture itself after a quarter of a second
+            most(s, "blown", min(p, 1.1) * light)
+            s["expo"] -= 1.0 * min(p, 1.1) * dark
             s["ca"] += 0.005 * p * gone(0.09)
-            shove = 1.2 * spring(q, 7.0, 0.3) + 0.5 * gone(0.05)
-            s["x"] += 0.034 * p * shove * math.cos(c.get("dir", 0))
-            s["y"] += 0.03 * p * shove * math.sin(c.get("dir", 0))
+            much, axis = min(p, 1.1) * math.exp(-q / 0.055) * (q < 0.25), c.get("axis", 0)      # a few smeared pictures: sideways, up and down or out of the middle, never the same twice in a row
+            s["blur"] = (max(s["blur"][0], 0.1 * much * (axis == 0)), max(s["blur"][1], 0.19 * much * (axis == 1)))
+            s["radial"] = max(s["radial"], 0.2 * much * (axis == 2))
+            shove = (1.2 * spring(q, 5.0, 0.5) + 0.5 * gone(0.05)) * c.get("push", 1.0)      # one push, no rattling
+            s["x"] += 0.012 * p * shove * math.cos(c.get("dir", 0))
+            s["y"] += 0.011 * p * shove * math.sin(c.get("dir", 0))
             s["scale"] += 0.17 * p * gone(0.1)
     elif k == "smash":                                      # the picture is thrown up and down (or sideways) so hard that it smears
         if d >= 0:
             side = "x" if v % 2 else "y"
             s["smash"] = (max(s["smash"][0], min(p, 1.3) * math.exp(-d / (0.27 * n))), side == "y")
-            s[side] += (0.05 if side == "x" else 0.07) * p * spring(d, 7.5, 0.2)
+            s[side] += (0.05 if side == "x" else 0.07) * p * spring(d, 7.5, 0.2) * c.get("push", 1.0)
             s["scale"] += 0.1 * p * gone(0.09)
-            most(s, "blown", 0.75 * min(p, 1) * gone(0.07) * (d < 0.24))
+            light, dark = strobe(d, c.get("once"))
+            most(s, "blown", 0.9 * min(p, 1) * light)
+            s["expo"] -= 0.8 * min(p, 1) * dark
+    elif k == "omen":                                       # broken pictures that announce the hit
+        if -n <= d < 0:
+            s["omen"] = (v, 1 + d / n, min(p, 1))
     elif k == "flip":                                       # the colours change places: cold for half the time, then warm, then the game again
         if 0 <= d < n:
             s["swap"] = ("cool" if (d < 0.5 * n) != bool(v) else "warm", min(p, 1) * (1 - ease("smooth", (d / n - 0.88) / 0.12)))
@@ -345,9 +381,23 @@ def apply(s, t, c):
     elif k == "mosaic":                                     # large pixels that get finer until the game is back
         if 0 <= d < n:
             most(s, "pixel", min(p, 1) * (1 - ease("cubic", d / n)))
+    elif k == "ink":                                        # the picture melts into purple ink and sets again
+        if 0 <= d < n:
+            s["tone"] = (2, min(p, 1) * (1 - ease("smooth", (d / n - 0.3) / 0.7)), 0.9 * math.exp(-d / 0.09))
+            s["heat"] = (min(p, 1.2) * (11 * math.exp(-d / 0.1) + 2.4 * (1 - ease("sine", d / n))), 0.5 * d)
+            most(s, "soft", 0.95 * min(p, 1) * (1 - ease("smooth", (d - 0.03) / 0.2)))      # large soft shapes first, then the picture sets
+            most(s, "blown", 0.3 * min(p, 1) * strobe(d, c.get("once"))[0])
+    elif k == "prism":                                      # the light of the hit breaks into colours that stay for a moment
+        if 0 <= d < n:
+            light, dark = strobe(d, c.get("once"))
+            s["prism"] = (min(p, 1) * (1 - ease("smooth", (d / n - 0.2) / 0.8)), d / n, v % 2)
+            most(s, "blown", 0.9 * min(p, 1) * light)
+            s["expo"] -= 0.6 * min(p, 1) * dark
+            most(s, "soft", 0.9 * min(p, 1) * (1 - ease("smooth", (d - 0.04) / 0.26)))
+            closer(s, c, 0.12 * p * gone(0.1))
     elif k == "heat":
         if 0 <= d < n:
-            s["heat"] = (min(p, 1.2) * (1 - ease("sine", d / n)), d)
+            s["heat"] = (min(p, 3.0) * (1 - ease("sine", d / n)), d)
     elif k == "mirror":                                     # one half shows the other, for a blink
         if 0 <= d < n:
             s["mirror"] = 1 + v % 2
@@ -359,7 +409,32 @@ def apply(s, t, c):
             on, grow = d + n, ease("smooth", 1 + d / 0.17)
             come = ease("cubic", on / 0.3)
             size = 0.62 + 0.035 * on / max(n, 0.5)
-            s["card"] = (size + (1 - size) * grow, 0.0, (1 - come) * 0.95, (1 - grow) * 1.6 * math.sin(on * 1.1 + 0.4) * c.get("sign", 1))
+            s["card"] = (size + (1 - size) * grow, 0.0, (1 - come) * 0.95, (1 - grow) * 1.6 * math.sin(on * 1.1 + 0.4) * c.get("sign", 1), 1)
+    elif k == "window":                                     # small and tipped over its own blurred picture, grows back and ends in a rush
+        if 0 <= d < n:
+            grow = max(1 - ease("smooth", (d - 0.03) / 0.07), ease("smooth", (d / n - 0.3) / 0.7))      # the hit itself fills the screen
+            s["card"] = (0.47 + 0.53 * grow, 0.0, 0.0, -5.0 * (1 - grow) * c.get("sign", 1), 1)
+        elif d >= n:
+            q = math.exp(-(d - n) / 0.045)
+            closer(s, c, 0.16 * p * q)
+            most(s, "radial", 0.07 * p * q)
+    elif k == "tone":                                       # blown out on the hit, then everything sinks into one colour and stays there
+        if 0 <= d < n:
+            light = math.exp(-d / (0.15 if c.get("idea") in PICKS else 0.1))      # one light that burns out slowly: his has no dark gap (FYZV 41.8, 42.4)
+            s["tone"] = (v % 2, min(p, 1) * (1 - ease("smooth", (d / n - 0.86) / 0.14)), 1.9 * light - 0.3 * ease("sine", d / n))
+            most(s, "soft", (0.2 if c.get("idea") in PICKS else 0.42) * p * gone(0.05))
+            closer(s, c, 0.16 * p * gone(0.13))
+    elif k == "surge":                                      # a fast zoom whose blur can be seen, not only felt
+        if 0 <= d < n:
+            u = d / n
+            closer(s, c, 0.34 * p * (1 - ease("cubic", u)))
+            most(s, "radial", 0.085 * min(p, 1.2) * (1 - ease("smooth", (u - 0.25) / 0.75)))
+    elif k == "after":                                      # the picture was sharp again for a blink: one more rush towards the hit, blur only, nothing is knocked around
+        u = (d - 0.16) / (n - 0.16)
+        if 0 < u < 1:
+            wave = math.sin(math.pi * u ** 0.6) ** 2
+            most(s, "radial", 0.18 * min(p, 1.0) * wave)
+            closer(s, c, 0.11 * p * wave)
     elif k == "leak":                                       # coloured light drifts over the picture and is gone just before the hit
         if d < 0:
             u = 1 + d / n
@@ -370,7 +445,11 @@ def apply(s, t, c):
         q = gone(0.45 * n) if not v else (0.6 + 0.4 * noise(d * 30, 5)) * (1 - ease("sine", d / n)) if d >= 0 else 0
         s["ca"] += 0.0085 * p * q
     elif k == "drain":                                      # colour leaves before the hit and returns with it
-        if d < 0:
+        if d < 0 and v == 1:                                # all of it, at once, until the hit
+            u = ease("sine", clamp(3.2 * (1 + d / n)))      # and hard: white ground, black blocks
+            most(s, "grey", min(1.1 * p, 1.0) * u)
+            most(s, "hard", u)
+        elif d < 0:
             most(s, "grey", min(0.95, 0.72 * p) * ease("sine", (1 + d / n) * 1.2) * (1 if d < -0.02 else 0.3))
         else:
             most(s, "pop", min(p, 1.2) * gone(0.18))
@@ -394,6 +473,15 @@ def apply(s, t, c):
     elif k == "wave":
         if 0 <= d < n:
             s["wave"], s["at"] = (d / n, p), where(c, d)
+    elif k == "close_in":                                   # the light closes on the enemy; it is over with the explosion
+        if -n <= d < -0.004:
+            way = c.get("who")                              # the enemy, if they could be followed
+            at = tuple(float(np.interp(d, [q[0] for q in way], [q[j] for q in way])) for j in (1, 2)) if way else where(c, 0)
+            form = min(c.get("forms") or [None], key=lambda o: abs(o[0] - d) if o else 0)
+            if form:                                        # between two outlines it goes on along the way of the enemy
+                then = [float(np.interp(form[0], [q[0] for q in way], [q[j] for q in way])) for j in (1, 2)]
+                form = [[x + at[0] - then[0], y + at[1] - then[1]] for x, y in form[1]]
+            s["shut"] = (min(1 + d / n, 1) * min(p, 1), c.get("size", 0.25), at, form)
     elif k == "spotlight":                                  # everything around the hit steps back
         u = ease("smooth", d / 0.07) * (1 - ease("sine", (d - 0.55 * n) / (0.45 * n + 0.1)))
         s["spot"], s["at"] = p * u, where(c, d)
@@ -406,5 +494,5 @@ def apply(s, t, c):
     elif k == "echo":
         most(s, "echo", 0.6 * min(p, 1.2) * (1 - ease("sine", d / n)))
     elif k == "bars":
-        u = ease("sine", (1 + d / n) * 1.4) if d < 0 else 1 - ease("sine", (d - n) / 0.7)
+        u = ease("sine", (1 + d / n) * 1.4) if d < 0 else 0.0 if v == 1 else 1 - ease("sine", (d - n) / 0.7)      # 1: open again on the hit
         most(s, "bars", 0.105 * min(p, 1.1) * u)

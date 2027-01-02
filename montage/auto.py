@@ -185,7 +185,7 @@ def choose(media, music, settings, game, locked=None, tick=lambda p: None, stop=
     lib = templates.load()[0]
     length, seed, start = float(settings["length"]), settings["seed"], settings.get("music_start")
     second, share = settings.get("second"), settings.get("share", 0)
-    look = lambda parts: templates.resolve("auto", settings["sliders"], second, share, made=parts)
+    look = lambda parts: {**templates.resolve("auto", settings["sliders"], second, share, made=parts), "force": list(settings.get("force") or [])}
     planner.link_copies(media)
     who = [m for m in media if m["same_as"] == m["id"]]
     span = min(length, max(4.0, 3.0 * len(who)))            # clips are shown once, so few clips make a short edit

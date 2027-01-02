@@ -33,18 +33,30 @@ def size(strips, height):
             lefts.append(HOT_W / 2 - cols[0])
     if len(lefts) < 0.15 * len(strips) or len(lefts) < 4:
         return None
-    steps = [n * 1080 / height * K for n in range(1, 12)]
-    steps = [u for u in steps if 91 * u < HOT_W / 2 and 21 * u < HOT_H]
-    votes = [sum(abs(x - 90 * u) < 1.6 * u for x in lefts) for u in steps]
-    best = int(np.argmax(votes))
-    return steps[best] if votes[best] >= 0.4 * len(lefts) else None
+    for played in dict.fromkeys((height, 1080, 1440, 2160)):      # a recorder may have made the picture smaller than the game was
+        steps = [n * 1080 / played * K for n in range(1, 12)]
+        steps = [u for u in steps if 91 * u < HOT_W / 2 and 21 * u < HOT_H]
+        votes = [sum(abs(x - 90 * u) < 1.6 * u for x in lefts) for u in steps]
+        best = int(np.argmax(votes)) if votes else 0
+        if votes and votes[best] >= 0.4 * len(lefts):
+            return steps[best]
+    u = float(np.median(lefts)) / 90                        # a window of any size: as wide as the hearts say, if numbers can be read then
+    if sum(abs(x - 90 * u) < 2 for x in lefts) < 0.6 * len(lefts) or 91 * u >= HOT_W / 2 or 21 * u >= HOT_H:
+        return None
+    some = strips[::max(1, len(strips) // 10)]
+    read = lambda v: float(np.mean([(r.read(s)[1] > 0.72).sum() for s in some])) if (r := place(some, v)) else 0.0
+    score, u = max((read(u * k), u * k) for k in (0.99, 1.0, 1.01, 1.02))
+    return u if score >= 3 else None
 
 
 def place(strips, u):
     """A reader for this recording. Some interface mods draw the whole bar a little lower or higher:
     the numbers show by how many interface pixels."""
     best = (0.0, 0)
-    for down in (0, 1, -1, -2, -3, -4):
+    whole = (0, 1, -1, -2, -3, -4)
+    for down in whole + tuple(a + b for a in whole for b in (0.25, 0.5)):      # between two pixels if the recording was made smaller
+        if down not in whole and best[0] >= 3.5:
+            break
         r = Reader(u, down)
         got = [r.read(s)[1] for s in strips]
         score = float(np.mean([(x > 0.72).sum() for x in got])) if got else 0.0

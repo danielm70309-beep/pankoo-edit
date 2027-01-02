@@ -5,6 +5,7 @@ Signs that somebody died:
           It may also be about strangers
 * loot    gold, teal and violet items that appear in one small spot at the explosion and stay
 * gone    the opponent, tinted red by the hits, is suddenly not there any more
+* fell    a body without armour, red from the last hit, stays for half a second and longer. A hit alone is red for a moment only
 * quiet   the fight is over: no more explosions for a while. A stranger's message comes in the middle of a fight that goes on
 * name    the killer in the message is the one from the player's other kills
 * screen  the red death screen, together with a hotbar that is emptied or gone: that was the player
@@ -31,7 +32,7 @@ VIEW[37:, :44] = VIEW[37:, 116:] = VIEW[:16, :19] = VIEW[:8, 140:] = VIEW[:4] = 
 
 def measure(f):
     """One picture of the scan (640x360): how richly the three loot colours are packed in one spot, the size of a red body,
-    the red cast of the whole picture and its green and blue brightness."""
+    the red cast of the whole picture, its green and blue brightness, and the size of a body in any shade from pink to red."""
     h = cv2.cvtColor(f[:4 * GH], cv2.COLOR_BGR2HSV)
     cells = lambda m, most: np.minimum(np.round(cv2.resize((m > 0).astype(np.float32) * 16, (GW, GH), interpolation=cv2.INTER_AREA)), most) * VIEW
     box = lambda m: cv2.boxFilter(m, -1, (9, 9), normalize=True, borderType=cv2.BORDER_CONSTANT)
@@ -41,8 +42,9 @@ def measure(f):
         a, b, c = (box(cells(m, 8)) for m in marks)
         loot = float(cv2.min(cv2.min(a, b), c).max())
     red = float(box(cells(cv2.inRange(h, (0, 95, 85), (7, 255, 255)) | cv2.inRange(h, (170, 95, 85), (180, 255, 255)), 16)).max())
+    tint = float(box(cells(cv2.inRange(h, (0, 60, 70), (9, 255, 255)) | cv2.inRange(h, (157, 60, 70), (180, 255, 255)), 16)).max())
     b, g, r = (0.5 * (x + y) for x, y in zip(cv2.mean(f[20:120, 100:540])[:3], cv2.mean(f[180:270, 180:460])[:3]))
-    return loot, red, r - (g + b) / 2, (g + b) / 2
+    return loot, red, r - (g + b) / 2, (g + b) / 2, tint
 
 
 def step(x, i, end, menu, shares=(80, 50)):
@@ -67,13 +69,27 @@ def signs(m, menu, t, following):
     return loot, bool(a >= 2 and b <= 0.15 * a)
 
 
+def bodies(m, menu, col=1, least=4):
+    """Seconds at which somebody fell: from one picture to the next there is a large red body, and it stays. Not proof by itself:
+    only a death message makes it a kill, so a small, distant body (least) is enough."""
+    r, out, i = m[:, col], [], 12
+    while i < len(r) - 24:
+        after = r[i:i + 36][~menu[i:i + 36]]                # a menu may be reported for a few pictures
+        if len(after) >= 20 and not menu[i - 9:i + 3].any() and (level := float(np.median(after))) >= least and r[i] >= 0.5 * level \
+                and np.median(r[i - 9:i - 1]) <= 0.4 * level and np.percentile(r[max(0, i - 60):i - 1], 60) <= 0.4 * level and (after[:30] >= 0.55 * level).mean() >= 0.85:
+            out.append(i / FPS)
+            i += 60
+        i += 1
+    return out
+
+
 def appears(info, chat, line, hw, cancel=None):
     """The exact moment a chat line shows up. The scan only looks ten times a second."""
     fps = min(info.get("grid_fps", 60), 240)
     a = max(0, round((line.born - 0.2) * fps) / fps)
     try:
-        pics = [cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) for p in frames(info, a, 0.23, fps, (640, 334), hw, cancel,
-                                                                    "scale=-2:1080:flags=bicubic,crop=640:334:0:ih-424")]
+        pics = [cv2.cvtColor(p, cv2.COLOR_BGR2GRAY) for p in frames(info, a, 0.23, fps, (640, 364), hw, cancel,
+                                                                    "scale=-2:1080:flags=bicubic,crop=640:364:0:ih-424")]
     except (KeyError, OSError, MediaError):
         return line.born
     there = lambda p: any(abs(q[0] - line.y0) < 9 * chat.size and deaths.like(q[1], line.victim) > .4 for q in chat.read(p))
@@ -126,8 +142,8 @@ def own_deaths(m, menu, away, filled, lines, events):
     seen = []
     for i in range(3, n - 12):
         before = np.median(cast[max(0, i - 8):i])
-        if cast[i] - before > 18 and cast[i] - cast[i - 1] > 12 and cool[i] < 0.85 * np.median(cool[max(0, i - 4):i]) and np.median(cast[i:i + 14]) - before > 15 and m[i, 4] > 0.5 and not at(menu, i - 6, i + 20) \
-                and not any(i - k < 30 for k, _ in seen):   # the whole picture turns red in one frame and stays red
+        if cast[i] - before > 18 and cast[i] - cast[i - 1] > 12 and cool[i] < 0.85 * np.median(cool[max(0, i - 4):i]) and np.median(cast[i:i + 14]) > max(8, before + 15) and m[i, 4] > 0.5 and not at(menu, i - 6, i + 20) \
+                and not any(i - k < 30 for k, _ in seen):   # the whole picture turns red in one frame and stays red. From green to grey, like an end card, is not red
             seen.append((i, "screen"))
     empty = [i for i in range(8, n - 20) if np.median(filled[i - 8:i]) >= 5 and np.median(filled[i:i + 20]) <= 2 and not at(menu, i - 2, i + 20)]
     clear = [i for k, i in enumerate(empty) if not k or i - empty[k - 1] > 30]
@@ -180,6 +196,7 @@ def judge(m, menu, events, lines, own, pops=(), busy=lambda t: False, unsure=())
     times = [e["t"] for e in events]
     after = lambda t: next((x for x in times if x > t + 0.02), 1e9)
     found = {id(e): signs(m, menu, e["t"], after(e["t"])) for e in events}
+    fell = sorted(set(bodies(m, menu)) | set(bodies(m, menu, 5) if m.shape[1] > 5 else ()))
     used = [d["line"] for d in own if d["line"] is not None]
     over = min([d["t"] for d in own] or [1e9])
     me = [deaths.name(l.victim) for l in used if deaths.like(deaths.name(l.victim), deaths.name(l.killer)) > 0.6]
@@ -202,16 +219,30 @@ def judge(m, menu, events, lines, own, pops=(), busy=lambda t: False, unsure=())
     rows.sort(key=lambda r: -(r[1][5] + r[1][0] if r[1] else 0))
     taken = set()
     for l, best in rows:
-        killer = deaths.name(l.killer)
-        same = max([deaths.like(killer, x) for x in me] or [None], key=lambda x: -9 if x is None else x)
+        killer, trap = deaths.name(l.killer), getattr(l, "trap", False)
+        same = None if trap else max([deaths.like(killer, x) for x in me] or [None], key=lambda x: -9 if x is None else x)
         stranger = same is not None and same < 0.3
+
+        def fallen():                                       # the body is the sign, the message confirms it, however late
+            down = [t for t in fell if -0.1 <= l.at - t <= 1.2 and t <= over and not any(abs(t - k[1]) < 1.0 for k in kills)]
+            if not down or stranger:
+                return False
+            e = max((e for e in events if -0.05 <= down[-1] - e["t"] <= 0.2 and id(e) not in taken), key=lambda e: e["t"], default=None)
+            taken.add(id(e))
+            kills.append((e, e["t"] if e else down[-1], 0.95, {"chat": True, "items": 0.0, "body": True}))
+            if not trap:
+                me.append(killer)
+            return True
         if best is None or id(best[1]) in taken or best[1]["t"] > over + 0.02:
+            if best is None and l.at < over and fallen():
+                continue
             if best is None and not stranger and l.at < over:       # the blast itself was not visible: right before the message
                 t = max(0.0, l.at - 1 / FPS)
                 loot, gone = signs(m, menu, t, after(t))
                 if loot >= LOOT or gone:
                     kills.append((None, t, 0.9, {"chat": True, "items": round(min(max(loot, 0) / 0.6, 1), 2), "body": gone}))
-                    me.append(killer)
+                    if not trap:
+                        me.append(killer)
                 elif busy(l.at):
                     check.append((l.at, "a death message without a visible hit"))
             continue
@@ -221,13 +252,13 @@ def judge(m, menu, events, lines, own, pops=(), busy=lambda t: False, unsure=())
             continue
         quiet = len(m) / FPS - e["t"] > 0.8 and not any(0.4 < x - e["t"] < 2.0 for x in times) \
             and not any(abs(u - e["t"]) < 1 for u in unsure)    # your own death ends the fight as well
-        agree = (loot >= LOOT) + (loot >= 2 * LOOT) + gone + quiet + (same is not None and same > 0.5)
+        agree = (loot >= LOOT) + (loot >= 2 * LOOT) + gone + quiet + (same is not None and same > 0.5) + (trap and "anchor" in e["type"] and gap < 0.4)
         if agree >= (1 if soon and not stranger else 2):
             taken.add(id(e))
             kills.append((e, e["t"], 1.0 if seen else 0.85, {"chat": True, "items": round(min(max(loot, 0) / 0.6, 1), 2), "body": gone}))
-            if seen:
+            if seen and not trap:
                 me.append(killer)
-        else:
+        elif not fallen():
             check.append((e["t"], "a death message follows, but the kill itself cannot be seen"))
     spoken = any(k[3]["chat"] for k in kills)
     for e in events:                                        # chat hidden, off, or in another language
@@ -240,4 +271,6 @@ def judge(m, menu, events, lines, own, pops=(), busy=lambda t: False, unsure=())
         elif loot >= 2 * SURE and not spoken:               # where the chat can be read, a death without a message is none
             check.append((e["t"], "it looks like dropped items, but nothing else confirms a kill"))
     check = [c for c in check if all(abs(c[0] - k[1]) > 1.2 for k in kills) and c[0] < over - 0.8]
+    if not kills and not check and not own and not unsure and len(times) >= 3:      # some servers write nothing: ask about the hit that ended the fight
+        check = [(times[-1], "the fight ends here, but nothing confirms a kill")]
     return sorted(kills, key=lambda k: k[1]), sorted(check)

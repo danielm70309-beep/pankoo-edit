@@ -107,7 +107,7 @@ ALL = {
     "whiteout": {
         "about": "clean gameplay and long looks; every kill falls into black and comes back in white. That one thing repeats on purpose",
         "density": 1.0, "rest": 2.2, "small": 0.0, "pulse": 0.0, "layers": 1, "sync": "beats",
-        "like": {"blackout": 1.4, "veil": 1.5, "drift": 0.8, "creep": 0.5}, "heroes": ["white_out_hero"], "motif": "white_out",
+        "like": {"blackout": 1.4, "veil": 1.5, "drift": 0.8, "creep": 0.5}, "heroes": ["white_out_hero"], "motif": "white_out", "light": 2.6,
         "time": {"out": 0.35, "in": 0.0, "freeze": 0.0, "depth": 0.5, "hold": 0.6}, "joins": {"cut": 1.1, "dip": 1.4, "dissolve": 1.2, "whip": 1.0},
         "grade": ((1.0, 0.0), (1.0, 0.0)), "pace": {"fight": 4.6, "linger": 0.9, "fade_out": 1.1, "velocity": 0.5}},
     "focus": {
@@ -123,16 +123,17 @@ ALL = {
         "time": {"out": 0.0, "in": 0.0, "freeze": 0.0, "depth": 0.6, "hold": 0.0}, "joins": {"cut": 1.0}, "asks": {"blur": 0.8},
         "grade": ((1.0, 0.0), (1.0, 0.0)), "pace": {"fight": 5.0, "velocity": 0.0}},
     "zayy": {
-        "about": "a blink of darkness and a hard, bright, blurred kill, each one staged a little differently; explosions on strong drums get a short hit, one clip floats on black",
-        "density": 1.0, "rest": 1.3, "small": 0.8, "pulse": 0.0, "layers": 2, "sync": "drums",
-        "like": {"blackout": 1.4, "flicker": 1.6, "smash": 1.4, "flip": 1.0, "bulge": 0.9, "rays": 0.9, "leak": 1.0, "kick": 0.9, "card": 1.0}, "heroes": ["zayy_hero"],
-        "motif": "zayy_hit", "motifs": ["zayy_hit", "zayy_smash", "zayy_flip", "zayy_rays", "zayy_warp"], "ticks": ["tick_smash", "tick_flicker", "tick_kick", "tick_bulge"], "card": True, "light": 2.9,
-        "time": {"out": 0.45, "in": 0.3, "freeze": 0.0, "depth": 0.5, "hold": 0.3}, "joins": {"cut": 0.7, "luma": 1.3, "push": 1.1, "whip": 1.0, "zoom": 1.0, "dip": 0.4}, "asks": {"blur": 0.8},
+        "about": "a blink of darkness and a hard, bright, blurred kill, each one staged a little differently; between them the fight stays clean, only now and then a strong drum gets a short move",
+        "density": 1.0, "rest": 0.7, "small": 0.5, "pulse": 0.0, "layers": 2, "sync": "drums",
+        "like": {"heat": 1.4, "defocus": 1.4, "tone": 1.5, "window": 1.4, "surge": 1.3, "blackout": 1.4, "flicker": 1.6, "smash": 1.4, "flip": 1.0, "bulge": 0.9, "rays": 0.9, "leak": 1.0, "kick": 0.9, "card": 1.0, "close_in": 1.5, "ink": 1.2, "prism": 1.2}, "calm": (1.2, 2.6), "heroes": ["zayy_close_hero", "zayy_hero"],
+        "motif": "zayy_hit", "motifs": ["zayy_close", "zayy_melt", "zayy_tone", "zayy_focus", "zayy_surge", "zayy_drain", "zayy_bars", "zayy_prism", "zayy_ink", "zayy_smash", "zayy_flip", "zayy_rays", "zayy_warp"], "ticks": ["tick_tone", "tick_surge"], "more": ["zayy_glitch", "zayy_swirl", "zayy_window", "white_out", "smash_hit", "knock", "roll", "bulge_hit", "swing_hit", "stutter_hit", "vortex_hit", "tile_hit", "shatter_hit", "bolt_hit", "glint_hit", "vhs_hit", "rgbtime_hit", "solar_hit", "pixel_hit", "mirror_hit", "torn", "ink", "aura_hit", "sheen_hit", "glow", "shock", "trace", "spot", "reveal_echo", "focus_hit"],
+             "swipe": True, "portal": True, "slides": True, "front": True, "light": 4.2, "between": [("tone", 0.8, 0.46), ("surge", 0.8, 0.26)],
+        "time": {"out": 1.0, "best": True, "in": 0.0, "freeze": 0.0, "depth": 0.5, "hold": 0.3}, "joins": {"cut": 0.6, "stack": 1.1, "ring": 0.5, "slide": 0.6, "smear": 0.5, "glitch": 0.5, "circle": 0.4, "flip3d": 0.4, "pixels": 0.4, "frame": 1.7, "iris": 1.2, "luma": 0.7, "push": 0.6, "warp": 1.9, "whip": 0.9, "zoom": 0.9, "spin": 0.4, "rgb": 0.5, "dip": 0.5}, "asks": {"blur": 0.8},
         "grade": ((1.0, 0.0), (1.0, 0.0)), "pace": {"fight": 3.6, "velocity": 0.8}},
 }
 NAMES = tuple(ALL)
 # A signature is allowed to come back on every kill
-MOTIFS = {w for a in ALL.values() if a.get("motif") for w in [a["motif"], *a.get("motifs", []), *a["heroes"]]}
+MOTIFS = {w for a in ALL.values() if a.get("motif") for w in [a["motif"], *a.get("motifs", []), *a.get("more", []), *a["heroes"]]}
 
 # The styles that ship with the program. Everything else (learned, duplicated, imported) is sorted by its values.
 SHIPPED = {"cinematic": "cinematic", "impact": "aggressive", "kill_impact": "aggressive", "overedit": "aggressive", "jugg": "combo", "phonk_aura": "aggressive",

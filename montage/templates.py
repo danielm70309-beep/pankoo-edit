@@ -17,7 +17,7 @@ ZOOMS = ("none", "strike", "punch", "push", "pull", "steps", "float")
 SHAKES = ("none", "blast", "jolt", "jitter", "sway")
 LOOKS = ("none", "vhs", "manga", "duotone", "dream", "glitch", "noir", "neon")
 SOUNDS = ("none", "boom", "air", "tape", "zap")
-CUTS = ("cut", "whip", "slide", "zoom", "spin", "flash", "dip", "glitch", "smear", "dissolve", "window", "strip", "wipe", "flare", "blink", "luma", "push", "pixels", "circle", "clock", "blocks", "blinds", "flip3d")
+CUTS = ("cut", "whip", "slide", "zoom", "spin", "flash", "dip", "glitch", "smear", "dissolve", "window", "strip", "wipe", "flare", "blink", "luma", "push", "pixels", "circle", "clock", "blocks", "blinds", "flip3d", "portal", "frame", "iris", "swipe", "warp", "rgb", "stack", "ring")
 BUILDS = ("none", "dark", "grey", "outline", "mono")         # what the picture does just before a kill
 OPENS = ("strong", "quiet")
 CLOSES = ("kill", "chain")
@@ -57,7 +57,7 @@ SLIDERS = {"effects": 1, "shake": 1, "transitions": 1, "slowmo": 1, "grading": 0
            "zoom": 1, "light": 1, "pulse": 1, "joins": 1, "duck": 1, "brightness": 0, "contrast": 0, "warmth": 0, "sharpen": 0, "vignette": 0, "grain": 0,
            "bars": 0, "tint": 0, "before": 0, "after": 0, "fade": 0, "combo": 1,
            # switches: 1 may be used, 0 never
-           **{f"fx_{k}": 1 for k in fx.KINDS}, "fx_look": 1, "fx_freeze": 1, **{f"tr_{k}": 1 for k in CUTS if k != "cut"}}
+           **{f"fx_{k}": 1 for k in fx.KINDS}, "fx_look": 1, "fx_freeze": 1, **{f"tr_{k}": 1 for k in CUTS if k != "cut"}, "tr_front": 1}
 RANGE = {"blur": (0, 1), "brightness": (-1, 1), "contrast": (-1, 1), "warmth": (-1, 1), "sharpen": (0, 1), "vignette": (0, 1), "grain": (0, 1), "bars": (0, 1), "tint": (0, 1),
          "combo": (0, 1), "before": (0, 1.5), "after": (0, 1), "fade": (0, 1.5), **{k: (0, 1) for k in SLIDERS if k[:3] in ("fx_", "tr_")}}       # all others: 0 to 2
 LENGTHS = ("pickiness", "combo", "before", "after", "fade")          # these change how long the shots are: the edit has to be arranged again
@@ -162,7 +162,9 @@ def tune(v, sliders, override):
         s[key] *= paint * (float(k["tint"]) if key in ("temp", "tint") else 1)      # a tint gives grey walls a colour: only if you ask for it
     s["sat"] = float(k["saturation"])                       # your choice as well: 1 is the recording, whatever the style says
     s["paint"] = paint
-    s["force"], s["force_shake"] = min(k["effects"] * calm, 1.6), min(k["shake"] * calm, 1.6)      # strength of every cue
+    # Readable means fewer effects, not weak ones: a weak effect of any kind looks like the same small shake
+    s["force"], s["force_shake"] = min(k["effects"] * max(calm, 0.8), 1.6), min(k["shake"] * calm, 1.6)      # strength of every cue
+    s["fewer"] = min(max(2 * k["readability"] - 1, 0), 1)   # 0: as the style wants it, 1: only the hits that matter
     s["velocity"] *= float(k["slowmo"])
     s["blur"] = float(k["blur"])                            # motion blur is your choice, never the template's
     if paint < 0.1:
@@ -176,7 +178,7 @@ def tune(v, sliders, override):
     s["flash"] *= k["light"] * k["fx_flash"]
     s["force_zoom"], s["force_light"], s["force_pulse"], s["often"] = (float(k[x]) for x in ("zoom", "light", "pulse", "joins"))
     s["off"] = sorted(f for kind, names in fx.KINDS.items() if k["fx_" + kind] < 0.5 for f in names)
-    s["no_joins"] = [c for c in CUTS if k.get("tr_" + c, 1) < 0.5]
+    s["no_joins"] = [c for c in (*CUTS, "front") if k.get("tr_" + c, 1) < 0.5]
     s["freeze"] = k["fx_freeze"] >= 0.5
     if k["fx_look"] < 0.5:
         s["look"] = "none"

@@ -10,14 +10,14 @@ import time
 import traceback
 from pathlib import Path
 
-from . import approach, auto, blur, fx, music, planner, pool, reference, render, templates, taste
+from . import approach, auto, blur, example, fx, music, planner, pool, reference, render, templates, taste
 from .media import NOWIN, ROOT, MediaError, hardware, probe, tool
 
 HOME = Path(os.environ.get("MONTAGE_HOME", ROOT))
 VIDEO = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".m4v", ".ts"}
 SOUND = {".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".wma"}
-KINDS = {"cut", "zoom", "spin", "flash", "dip", "glitch", "smear", "dissolve", "window", "strip", "flare", "blink", "luma", "pixels", "circle", "clock", "blocks", "blinds", "flip3d"} | {f"push {b}" for b in ("left", "right", "up", "down")} | {"wipe left", "wipe right"} | {f"{a} {b}" for a in ("whip", "slide") for b in ("left", "right", "up", "down")}
-DETECTOR = 16                                                # raise when analysis results change
+KINDS = {"cut", "stack", "ring", "zoom", "spin", "flash", "dip", "glitch", "smear", "dissolve", "window", "strip", "flare", "blink", "luma", "pixels", "circle", "clock", "blocks", "blinds", "flip3d", "portal", "frame", "iris", "swipe left", "swipe right", "rgb"} | {f"warp {b}" for b in ("left", "right", "up", "down", "up left", "up right", "down left", "down right")} | {f"push {b}" for b in ("left", "right", "up", "down")} | {"wipe left", "wipe right"} | {f"{a} {b}" for a in ("whip", "slide") for b in ("left", "right", "up", "down")}
+DETECTOR = 19                                                # raise when analysis results change
 
 
 def write_json(path, data):
@@ -36,15 +36,21 @@ def tidy(name):
 
 def blank():
     return {"version": 1, "name": "Untitled", "game": "minecraft", "media": [], "music": None, "references": [],
-            "settings": {"style": "auto", "second": None, "share": 0.3, "sliders": dict(templates.SLIDERS), "blur": "natural", "length": 30, "seed": 1, "order": [], "music_start": None},
+            "settings": {"style": "auto", "second": None, "share": 0.3, "sliders": dict(templates.SLIDERS), "blur": "natural", "length": 30, "seed": 1, "order": [], "force": [], "music_start": None},
             "export": {"aspect": "16:9", "height": 0, "fps": 0, "codec": "h264", "quality": "original", "max_mb": 50,
                        "framing": "crop", "gpu": True, "name": ""},
-            "plan": None, "versions": [], "stale": False, "next_id": 0, "quiet": True, "faithful": True}
+            "plan": None, "stale": False, "next_id": 0, "quiet": True, "faithful": True}
 
 
 def own(e):
     """A moment you set yourself. It survives every new analysis."""
     return e["type"] == "marked by hand" or bool(e.get("hand"))
+
+
+def marks(m, found):
+    """Your marks in a clip. A kill you marked because an older version missed it makes way once the same kill is found to the picture."""
+    sure = [e["t"] for e in found if "kill" in e["type"] and e.get("conf", 0) >= .85] if m.get("detector_version") != DETECTOR else []
+    return [e for e in m.get("events") or [] if own(e) and ("kill" not in e["type"] or not any(abs(e["t"] - t) < .5 for t in sure))]
 
 
 def upgrade(d):
@@ -56,6 +62,7 @@ def upgrade(d):
     if s["style"] not in templates.load()[0] or not d["media"]:
         s["style"] = "kill_impact"
     s["sliders"] = {k: s["sliders"].get(k, v) for k, v in templates.SLIDERS.items()}
+    s["second"] = None                                      # mixing two styles is gone from the program
     if loud:                                                # they stay off unless you raise them yourself
         s["sliders"]["sfx"] = 0
     d["settings"], e = s, {**blank()["export"], **d["export"]}
@@ -70,8 +77,9 @@ def upgrade(d):
     d["faithful"] = True
     d["export"] = {k: e[k] for k in blank()["export"]}
     d.pop("reference", None)
+    d.pop("versions", None)
     if d["plan"] and d["plan"].get("v") != 4:
-        d["plan"], d["versions"] = None, []
+        d["plan"] = None
         s["style"] = "kill_impact"                          # older timelines did not know where the kills were
     for m in d["media"]:
         if m.get("detector_version") != DETECTOR:
@@ -100,6 +108,7 @@ class Project:
         self.data = blank()
         self.job, self.cancel = None, threading.Event()
         self.undo, self.redo, self.after = [], [], None
+        self.showing, self.show = threading.Lock(), threading.Event()      # the little videos in Style, one at a time
         self.preview = self.report = None
         self.rev = 0
         self.message = ""
@@ -113,7 +122,6 @@ class Project:
         if auto.exists():
             try:
                 self.data = upgrade(json.loads(auto.read_text("utf8")))
-                self.fitting()
                 if self.data["media"]:
                     self.message = "Your last project was restored."
             except (ValueError, OSError):
@@ -121,13 +129,7 @@ class Project:
 
     # ---------- basics ----------
 
-    def fitting(self):
-        """Versions made from other clips or another song cannot be used any more."""
-        ids, song = sorted(m["id"] for m in self.data["media"]), (self.data["music"] or {}).get("path")
-        self.data["versions"] = [v for v in self.data["versions"] if v.get("song") == song and v.get("clips") == ids]
-
     def changed(self):
-        self.fitting()
         self.rev += 1
         write_json(HOME / "projects" / "autosave.json", self.data)
 
@@ -172,13 +174,20 @@ class Project:
         with self.lock:
             return {"rev": self.rev, "job": dict(self.job) if self.job else None}
 
-    def start(self, name, work):
+    def start(self, name, work, yields=False):
+        now = self.job
+        if now and now["running"] and now.get("yields"):    # a preview nobody asked for never stands in the way
+            self.cancel.set()
+            end = time.time() + 20
+            while now["running"] and time.time() < end:
+                time.sleep(0.05)
         with self.lock:
             if self.job and self.job["running"]:
                 raise ValueError(f"Still busy: {self.job['name']}. Cancel it or wait.")
             self.cancel.clear()
+            self.show.set()                                 # an export never waits for a little example
             self.job = {"name": name, "running": True, "progress": 0.0, "eta": None, "error": None, "started": time.time(),
-                        "stages": [], "fps": None}
+                        "stages": [], "fps": None, "yields": yields}
         job = self.job
 
         def go():
@@ -212,6 +221,18 @@ class Project:
                     pass
         threading.Thread(target=go, daemon=True).start()
 
+    def stop(self):
+        """Cancel. The job ends at its next step, and until then the page says so."""
+        with self.lock:
+            if self.job and self.job["running"]:
+                self.cancel.set()
+                self.job["stopping"] = True
+                self.rev += 1
+
+    def halted(self):
+        if self.cancel.is_set():
+            raise render.Cancelled()
+
     def stage(self, job, name):
         """Start the next step of a job and close the one before."""
         now = time.time()
@@ -223,9 +244,10 @@ class Project:
 
     def style(self, settings=None):
         s = settings or self.data["settings"]
-        return templates.resolve(s["style"], s["sliders"], s.get("second"), s.get("share", 0),
+        look = templates.resolve(s["style"], s["sliders"], s.get("second"), s.get("share", 0),
                                  s.get("sections"), s.get("override"), (s.get("auto") or {}).get("parts"),
                                  blur=(self.blurs().get(s.get("blur")) or {}).get("spec"))
+        return {**look, "force": list(s.get("force") or [])}
 
     def blurs(self):
         """All motion blur styles, the shipped ones and those you pasted."""
@@ -384,7 +406,7 @@ class Project:
 
             def store(m, res):
                 with self.lock:
-                    mine = [e for e in m.get("events") or [] if own(e)]
+                    mine = marks(m, res["events"])
                     for k, e in enumerate(mine):            # hits you marked survive a new analysis
                         e["id"] = 1000 + k
                     m.update(checks=[], unread=None)
@@ -580,23 +602,38 @@ class Project:
         self.undo = (self.undo + [copy.deepcopy(self.data["plan"])])[-40:]
         self.redo.clear()
 
-    def generate(self, variation=False):
+    def generate(self, variation=False, watch=False):
+        """Arranges the clips. watch: and shows the result right after it."""
         self.ready()
-        if variation:
-            self.data["settings"]["seed"] += 1
-        self.start("Arranging", lambda job: self.arrange(job, variation))
+
+        plan = self.data["plan"]
+        variation = variation or bool(plan) and not self.data.get("stale")      # arranged again without a change: another edit, not the same one
+
+        def work(job):
+            if variation:
+                self.data["settings"]["seed"] += 1
+            self.arrange(job, variation)
+            if watch and not self.cancel.is_set():
+                job.update(name="Making the preview", yields=True)
+                self.output(job, False, False, 0.0)
+        self.start("Arranging", work)
 
     def arrange(self, job, variation=False, settings=None, final=False):
         media = self.ready()
         if self.data["music"].get("pending") or any(m.get("events") is None for m in media):
             raise ValueError("The analysis is not finished yet.")
         self.stage(job, "Choosing plays and cuts")
+        planner.halt.set(self.halted)
         s, old = settings or self.data["settings"], self.data["plan"]
         recent = None
         if s["style"] == "auto":                             # arranged again it stays the same kind of edit, a new one looks for something else
             recent = [e for e in self.prefs.get("recent") or [] if variation or not old or e.get("id") != old.get("entry")]
         locked = old["shots"] if old and any(x["locked"] for x in old["shots"]) else None
         avoid = {"ideas": old.get("ideas") or {}, "joins": old.get("joins") or []} if variation and old else {}      # a new version has to be a new version
+        was = (old or {}).get("avoid") or {}
+        past = ([{"ideas": sorted(set((old.get("ideas") or {}).values())), "joins": old.get("joins") or []}] if variation and old else []) + (was.get("past") or [])
+        if past:
+            avoid["past"] = past[:8]
         if recent:
             avoid["recent"] = recent[:6]
         if s["style"] == "auto":
@@ -628,52 +665,6 @@ class Project:
                 self.preview = self.report = None
                 self.changed()
         return plan
-
-    def versions(self, names=None):
-        """Several complete edits of the same clips, each with its own template."""
-        self.ready()
-        lib = templates.load()[0]
-        now = self.data["settings"]["style"]
-        fav = [f for f in self.prefs["favourites"] if f in lib and f != now]
-        way = lambda n: templates.at(templates.resolve(n), 0)["approach"]
-        if not names:                                       # yours, and two that are edited in a really different way
-            names, taken = [now], {way(now)}
-            for n in fav + ["kill_impact", "smooth_flow", "combo_rush", "cinematic", "glitch", "crystal_noir", "ref_outline", "crystal_clarity"]:
-                if n in lib and way(n) not in taken and len(names) < 3:
-                    names.append(n); taken.add(way(n))
-        names = [n for n in names if n in lib][:6]
-
-        with self.lock:
-            self.data["versions"] = []
-            self.changed()
-
-        def work(job):
-            made = []
-            for k, n in enumerate(names):
-                st = {**copy.deepcopy(self.data["settings"]), "style": n, "second": None, "seed": self.data["settings"]["seed"] + 10 + k}
-                lend(st)
-                try:
-                    made.append({"name": lib[n]["name"], "settings": st, "plan": self.arrange(job, False, st), "song": self.data["music"]["path"], "clips": sorted(m["id"] for m in self.data["media"])})
-                except planner.PlanError:
-                    continue
-                job["progress"] = (k + 1) / len(names)
-            if not made:
-                raise ValueError("None of these templates fits your clips and song.")
-            with self.lock:
-                self.data["versions"] = made
-                self.changed()
-        self.start("Making versions", work)
-
-    def use_version(self, i):
-        with self.lock:
-            if not 0 <= int(i) < len(self.data["versions"]):
-                raise ValueError("Your clips or the song changed. Press Three versions again.")
-            v = self.data["versions"][int(i)]
-            self.remember()
-            self.data["plan"], self.data["settings"] = copy.deepcopy(v["plan"]), copy.deepcopy(v["settings"])
-            self.data["stale"] = False
-            self.preview = self.report = None
-            self.changed()
 
     def sequence(self, ids):
         """All clips of the project, those in `ids` first and in that order."""
@@ -865,6 +856,10 @@ class Project:
                 new = self.sequence(values["order"]) if values["order"] else []
                 d["stale"] = d["stale"] or bool(d["plan"]) and new != d["settings"]["order"]
                 d["settings"]["order"] = new
+            if "force" in values:                           # effects and transitions that must be in the edit
+                new = [k for k in dict.fromkeys(values["force"] or []) if k in fx.PICKS or k == "front" or k in templates.CUTS and k != "cut"][:40]
+                d["stale"] = d["stale"] or bool(d["plan"]) and set(new) != set(d["settings"].get("force") or [])
+                d["settings"]["force"] = new
             if "blur" in values:
                 if values["blur"] not in self.blurs():
                     raise ValueError("Unknown blur style.")
@@ -939,7 +934,8 @@ class Project:
                     self.prefs["size_learned"] = round(0.5 * self.prefs["size_learned"] + 0.5 * f, 3)
                     write_json(HOME / "prefs.json", self.prefs)
             else:
-                self.preview = {"file": str(target), "plain": plain, "ok": rep["ok"]}
+                if self.data["plan"] and self.data["plan"]["shots"] == plan["shots"]:      # not if it was changed meanwhile
+                    self.preview = {"file": str(target), "plain": plain, "ok": rep["ok"]}
 
     # ---------- templates ----------
 
@@ -1063,6 +1059,26 @@ class Project:
         with self.lock:
             self.rev += 1
         return {"mb": round(n / 1e6)}
+
+    def example(self, key):
+        """A few seconds of one effect on your own clips, made when you ask for it."""
+        self.show.set()                                     # you clicked on another one: the one before is not needed any more
+        with self.showing:
+            self.show.clear()
+            with self.lock:
+                if self.job and self.job["running"] and not self.job.get("yields"):
+                    raise ValueError(f"{self.job['name']} is running. The effects can be shown when it is done.")
+                plan, media, music, look = copy.deepcopy(self.data["plan"]), copy.deepcopy(self.data["media"]), self.data["music"], self.style()
+            try:
+                return example.make(key, plan, media, music, look, HOME / "cache" / "examples", self.show).name
+            except render.Cancelled:
+                raise ValueError("Another effect was chosen.") from None
+
+    def example_file(self, name):
+        file = HOME / "cache" / "examples" / Path(name).name
+        if file.suffix != ".mp4" or not file.is_file():
+            raise ValueError("This example is no longer there.")
+        return file
 
     def edits(self):
         """Your finished videos, newest first."""

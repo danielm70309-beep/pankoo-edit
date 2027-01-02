@@ -14,13 +14,29 @@ import numpy as np
 from . import deaths, fatal, hotbar, media, pops
 from .media import ahead, whole
 
-FPS, W, H, CHAT = 60, 640, 360, 334
-def crystals(f):
+FPS, W, H, CHAT = 60, 640, 360, 364
+def ringed(bars, x, y, w, h, p):
+    """Do light bars lie all around this core? Armour and dropped items have a few on one side at most."""
+    cx, cy, r = x + w / 2, y + h / 2, 0.95 * max(w, h) + 4
+    x0, y0 = max(0, int(cx - r)), max(0, int(cy - r))
+    yy, xx = np.nonzero(bars[y0:min(292, int(cy + r)), x0:min(W, int(cx + r))])
+    dx, dy = xx + x0 - cx, yy + y0 - cy
+    k = np.hypot(dx, dy) < r
+    parts = np.bincount(((np.arctan2(dy[k], dx[k]) + np.pi) / (2 * np.pi) * 8).astype(int) % 8, minlength=8) / p
+    return (parts > 0.02).sum() >= 6 and parts.sum() >= 0.4
+
+
+def crystals(f, dim=False):
     """Placed crystals as (pink pixels, x, y, w, h), and the pink mask.
     The core is searched, not the cage: against a bright sky the cage has the sky's colour.
-    Held and dropped crystals are purple, flat and small, so they do not count."""
+    Held and dropped crystals are purple, flat and small, so they do not count.
+    dim: also those in shade or just placed, whose sides are far from bright. They need a cage on all sides."""
     b, g, r = (f[..., i].astype(np.int16) for i in range(3))
-    pink = (r > 115) & (b > 125) & (r - g > 38) & (b - g > 42) & (b - r < 45) & (r - b < 60)
+    if dim:
+        pink = (r > 92) & (b > 104) & (r - g > 33) & (b - g > 42) & (b - r < 38) & (r - b < 60)
+        light = (b > 105) & (b - r > 4) & (b - r < 80) & (g - r > 2) & (np.abs(b - g) < 48) & ~pink
+    else:
+        pink = (r > 115) & (b > 125) & (r - g > 38) & (b - g > 42) & (b - r < 45) & (r - b < 60)
     pink[:12] = pink[292:] = False                          # names of effects, hotbar
     pink[180:, 440:] = False                                # own hands
     pink[160:, :150] = False
@@ -50,8 +66,12 @@ def crystals(f):
         inside = lab[y0:y1, x0:x1] == i
         edges = np.abs(np.diff(gray[y0:y1, x0:x1].astype(np.int16), axis=1)) > 28
         rough = edges[~inside[:, 1:]].mean() if (~inside[:, 1:]).any() else 0
-        if (bars & near & ~(mask[y0:y1, x0:x1] > 0)).sum() < 0.16 * p + 6 or rough < 0.06:
-            continue
+        if (bars & near & ~(mask[y0:y1, x0:x1] > 0)).sum() < (0.08 if dim else 0.16) * p + 6 or rough < 0.06:
+            continue                                        # some packs draw a large core in a thin, wide cage
+        if dim:
+            core = f[y:y + h, x:x + w][pink[y:y + h, x:x + w]]
+            if np.median(core[:, 1]) < 0.43 * np.median(core[:, 2]) or not ringed(light, x, y, w, h, p):
+                continue                                    # glaring pink is a player's skin, even behind the bars of a crystal
         if x > 390 and y + h > 160 and p < 150:             # the player's own crystal, swinging
             continue
         out.append((p, x, y, w, h))
@@ -96,6 +116,16 @@ def crystals_cage(f):
     out = []
     for i in range(1, n):
         x, y, w, h, _ = st[i]
+        px, py, pw, ph = cv2.boundingRect((pink[y:y + h, x:x + w] & (lab[y:y + h, x:x + w] == i)).astype(np.uint8))
+        most = max(pw, ph)
+        if most >= 12 and max(w, h) > 3.2 * most:           # grown together with a name or the horizon behind it: only what surrounds the core
+            r = int(0.8 * most) + 6
+            x0, y0, x1, y1 = max(x + px - r, x), max(y + py - r, y), min(x + px + pw + r, x + w), min(y + py + ph + r, y + h)
+            tx, ty, tw, th = cv2.boundingRect((lab[y0:y1, x0:x1] == i).astype(np.uint8))
+            tx, ty = x0 + tx, y0 + ty
+            bars = (pale[ty:ty + th, tx:tx + tw] & (lab[ty:ty + th, tx:tx + tw] == i)).astype(np.float32)
+            if min(tw, th) >= 50 and max(tw, th) <= 1.6 * min(tw, th) and cv2.resize(bars, (2, 2), interpolation=cv2.INTER_AREA).min() >= 0.06:
+                x, y, w, h = tx, ty, tw, th                 # a cage has bars on all sides
         if w < 26 or h < 26 or max(w, h) < 40 or max(w, h) > (4 if y < 16 else 2.8) * min(w, h):
             continue
         k = lab[y:y + h, x:x + w] == i
@@ -107,9 +137,12 @@ def crystals_cage(f):
     return out, pale
 
 
-def vanished_cage(before, old_cage, now, cage, dx, dy):
-    """Crystals of the last frame that are really gone. dx, dy: camera movement in pixels."""
+def vanished_cage(before, old_cage, now, cage, dx, dy, cores=None):
+    """Crystals of the last frame that are really gone. dx, dy: camera movement in pixels.
+    cores: the pink pixels of the last and of this frame. A name behind the crystal stays, its core does not."""
     gone, free = [], list(now)
+    if cores and np.count_nonzero(cores[0]) > 0.02 * W * H:
+        cores = None                                        # a pink floor or a pink skin up close: pink proves nothing
     for c in sorted(before, reverse=True):
         _, x, y, w, h = c
         cx, cy = x + w / 2 + dx, y + h / 2 + dy
@@ -122,8 +155,10 @@ def vanished_cage(before, old_cage, now, cage, dx, dy):
             continue                                        # the camera left it behind
         x0, y0 = int(np.clip(x + dx - 12, 0, W - 1)), int(np.clip(y + dy - 12, 0, H - 1))
         left = cage[y0:y0 + h + 24, x0:x0 + w + 24].sum()
-        if left < 0.35 * old_cage[y:y + h, x:x + w].sum():  # otherwise only its outline broke up
-            gone.append(c)
+        share = left / max(old_cage[y:y + h, x:x + w].sum(), 1)
+        core = cores and cores[0][y:y + h, x:x + w].sum()
+        if share < 0.35 or share < 0.55 and abs(dx) + abs(dy) < 8 and core and core >= 60 and cores[1][y0:y0 + h + 24, x0:x0 + w + 24].sum() < 0.1 * core:
+            gone.append(c)                                  # otherwise only its outline broke up
     return gone
 
 
@@ -132,18 +167,36 @@ class Watcher:
 
     def __init__(self):
         self.old, self.moving, self.last = None, (0.0, 0.0), -9
+        self.shade, self.wait, self.level = None, None, 0.0 # the same for crystals in shade, and one that seems gone
 
     def step(self, i, f, dx, dy, sure):
         if not sure > 0.12 or abs(dx) + abs(dy) > 45:       # a big blast can fool the motion estimate
             dx, dy = self.moving
         self.moving = (dx, dy)
         new, hit = (crystals(f), crystals_cage(f)), None
+        shade, level = crystals(f, True), float(f[12:292:4, ::4].mean())
         if self.old:
             for find, a, b in zip((vanished, vanished_cage), self.old, new):
-                for c in find(*a, *b, dx * 4, dy * 4):
+                for c in find(*a, *b, dx * 4, dy * 4, *([(self.old[0][1], new[0][1])] if find is vanished_cage else [])):
                     if not hit or c[0] > hit[1]:
                         hit = (i, c[0], c[1] + c[3] / 2, c[2] + c[4] / 2, max(c[3], c[4]))
-        self.old = new
+            seen = [c for c in new[0][0] + new[1][0] + shade[0]]
+            if self.wait:                                   # in shade a crystal can drop out of sight for a picture: is it really gone?
+                k, p, x, y, d, lit = self.wait
+                x, y = x + dx * 4, y + dy * 4
+                back = any(np.hypot(c[1] + c[3] / 2 - x, c[2] + c[4] / 2 - y) < 22 + 0.9 * d for c in seen)
+                self.wait = None if back or hit or level < 0.7 * lit else (k, p, x, y, d, lit)     # darker: a menu opened in front of it
+                if self.wait and i - k >= 2:
+                    self.wait = None
+                    if k - self.last >= 3:
+                        self.last = k
+                        self.old, self.shade, self.level = new, shade, level
+                        return k, p, x, y, d
+            elif not hit:
+                for c in vanished(*self.shade, seen, shade[1], dx * 4, dy * 4):
+                    self.wait = (i, c[0], c[1] + c[3] / 2, c[2] + c[4] / 2, max(c[3], c[4]), self.level)
+                    break
+        self.old, self.shade, self.level = new, shade, level
         if hit and i - self.last >= 3:
             self.last = i
             return hit
@@ -202,7 +255,7 @@ def scan(info, cancel=None, progress=None, hw=False, note=None):
             sig.append(fingerprint(gray))
             huds.append(cv2.resize(gray[336:357, 215:425], (105, 10), interpolation=cv2.INTER_AREA).astype(np.float32))
             chat.add(i / FPS, cv2.cvtColor(corner, cv2.COLOR_BGR2GRAY))
-        signs.append((*fatal.measure(f), 1.0 if prev is None else fatal.same_view(prev, small)))
+        q = fatal.measure(f); signs.append((*q[:4], 1.0 if prev is None else fatal.same_view(prev, small), q[4]))
         prev = small
         if progress and i % 60 == 0:
             progress(min(1, i / total))
@@ -277,6 +330,9 @@ def analyse(info, cancel=None, progress=None, hw=False):
         blank = (np.zeros(9, int), np.zeros(9), -1, np.zeros((10, 14, 14, 3), np.uint8))
         c, sure, held, icons = (np.array(x) for x in zip(*[r or blank for r in bar]))
         open_inv |= hotbar.covered(icons, np.array([r is not None for r in bar]))      # any menu, in any texture pack
+        some = np.convolve((sure > 0.72).sum(1) >= 2, np.ones(13))      # with a short gap between two readings, but not beyond the last one
+        read = ((some[:len(sure)] > 0) & (some[12:] > 0))[:n]
+        away[:len(read)] &= ~read                           # numbers can be read in the slots: it is there, however little of it the small picture shows
     for a, b in zip(*(np.flatnonzero(np.diff(np.concatenate([[0], (inv > 0.07).astype(int), [0]])) == s) for s in (1, -1))):
         open_inv[a:b] |= open_inv[a:b].any()                # filled slots make it less grey: it is open from the first to the last frame
 

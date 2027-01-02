@@ -2,22 +2,24 @@
 parallel; the finished file joins them without encoding anything twice."""
 import hashlib
 import json
+import math
 import os
 import queue
 import subprocess
 import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from . import critic, blur, gpu, planner, pool, sound, templates
-from .effects import Painter, Shutter, Smear, frame_state, grade_tables, reveal
-from .media import NOWIN, SR, MediaError, ahead, frames, hardware, probe, run, tool
+from . import blur, gpu, planner, pool, shape, templates
+from .effects import Painter, Shutter, Smear, frame_state, aim, grade_tables, in_front, portal, reveal, stack, visible
+from .media import NOWIN, SR, MediaError, ahead, frames, hardware, probe, run, tool, whole
 
-ENGINE = 24                                                 # raise when rendered pictures change
+ENGINE = 47                                                 # raise when rendered pictures change
 # name: (x264/x265 quality, graphics card quality, megabit per second for H.264 at 1080p60)
 # original: looks the same as the recording also enlarged (measured on gameplay at 1080p120: VMAF 96 to 99.7, less than 1 below master) at less than half the size of master
 QUALITY = {"master": (13, 14, 150.0), "original": (16, 21, 90.0), "max": (16, 19, 28.0), "high": (19, 23, 17.0), "balanced": (21, 26, 12.0), "small": (25, 31, 6.0)}
@@ -283,20 +285,52 @@ def segment(job, progress=None):
         tone = shutter_for(b["style"], fps, b["info"]["grid_fps"])
         old = tone.tone(old) if hasattr(tone, "tone") else old
         p = Painter((b["info"]["width"], b["info"]["height"]), (w, h), job["framing"])
-        state = frame_state(b["shot"]["end"] - 1 / fps, b["shot"], None, b["style"])
+        state = frame_state(b["shot"]["end"] - 1 / fps, b["shot"], {"trans": {"kind": "cut", "power": 0}}, b["style"])      # not None: that is the end of the edit, which is black
         smear = Smear(p.draw(old, state, b["style"], grade_tables(b["info"]["levels"], b["style"]), k0 - 1, b["info"]["levels"]).copy(),
                       style["span"], tr["power"] * min(style["trans"], 1))
     shutter = shutter_for(style, fps, m["grid_fps"], plain)
-    under = None
+    under, form = None, None
     if tr["kind"].split()[0] in planner.OVERLAP and job.get("before") and not plain:
         b = job["before"]
         b["style"] = graded(b["style"], b["shot"])
                                                           # the clip before goes on under this one for a moment
         bs, bm = b["shot"], b["info"]
         count = min(int(round(tr["span"] * fps)), n)
-        under = {"n": count, "take": ahead(footage(bm, bs, t0 + k0 / fps, count, fps, job["hw"])), "painter": Painter((bm["width"], bm["height"]), (w, h), job["framing"]),
+        moving = min(count, max(1, int(tr.get("hold", 9) * fps)))      # after that an inventory opens or the recording ends: the last good picture stays
+        form, rest = None, None
+        if tr["kind"] == "portal" and tr.get("looked"):
+            form = shape.stood(m["path"], planner.src_start(s), tr["at"]) if tr.get("at") else shape.spot(m["path"], planner.src_start(s), tr["looked"])
+        if form is not None:                                # the clip stands still on the picture it goes on with afterwards
+            rest = next(iter(footage(m, s, t0 + (k0 + count) / fps, 1, fps, job["hw"])), None)
+            form = form if rest is None else (form[0], shape.full(shape.fit(form[4], form[1], rest), rest), form[2], form[3])
+        under = {"n": count, "moving": moving, "taken": 0, "take": ahead(footage(bm, bs, t0 + k0 / fps, moving, fps, job["hw"])), "painter": Painter((bm["width"], bm["height"]), (w, h), job["framing"]),
                  "table": grade_tables(bm["levels"], b["style"]), "levels": bm["levels"], "shot": bs, "style": b["style"],
                  "shutter": shutter_for(b["style"], fps, bm["grid_fps"])}
+    slides = []                                             # clips that are only seen for a moment in between, see director.slides
+    for x, xm in zip((tr.get("slides") or []) if under else [], job.get("slides") or []):
+        first, count = int(round(x["t"] * fps)), int(round(x["len"] * fps))
+        xs = {**s, "src": x["src"], "start": s["start"] + x["t"], "end": s["start"] + x["t"] + x["len"], "cues": [], "trans": {"kind": "cut", "power": 0}}
+        xs.pop("rate", None)
+        slides.append({"first": first, "last": first + count, "raw": None, "take": ahead(footage(xm, xs, t0 + k0 / fps + x["t"], count, fps, job["hw"])), "shot": xs, "levels": xm["levels"],
+                       "painter": Painter((xm["width"], xm["height"]), (w, h), job["framing"]), "table": grade_tables(xm["levels"], style), "shutter": shutter_for(style, fps, xm["grid_fps"])})
+    tail = None                                             # the closing picture, see director.closing
+    if s.get("front") and job.get("front") and not plain:
+        x, xm = s["front"], job["front"]
+        first, stop = (math.ceil((x[q] - t0) * fps - 1e-6) - k0 for q in ("t", "still"))
+        xs = {**s, "src": x["src"], "start": x["t"], "end": x["still"] + 0.1, "cues": [], "trans": {"kind": "cut", "power": 0}}
+        xs.pop("rate", None), xs.pop("front")
+        tail = {"first": first, "stop": stop, "shot": xs, "levels": xm["levels"], "pic": None, "mask": None, "take": ahead(footage(xm, xs, t0 + (k0 + first) / fps, 1 if x.get("one") else stop - first + 1, fps, job["hw"])), "raw": None,
+                "painter": Painter((xm["width"], xm["height"]), (w, h), job["framing"]), "table": grade_tables(xm["levels"], style)}
+
+        def outline(now):
+            """The enemy on the picture `now`, placed like the picture itself."""
+            form = shape.stood(xm["path"], x["src"], x["at"])
+            if form is None:
+                return np.zeros((h, w), np.float32)
+            m1 = form[1] if now is None else shape.full(shape.fit(form[4], form[1], now), now)
+            m1 = cv2.resize(np.float32(m1 > 0), (xm["width"], xm["height"]), interpolation=cv2.INTER_LINEAR)
+            return cv2.GaussianBlur(cv2.warpAffine(m1, tail["painter"].matrix(1, 0, 0, 0), (w, h), flags=cv2.INTER_LINEAR), (0, 0), h / 900)
+        tail["seen"] = tail["mask"] = outline(None)
     part = target.with_suffix(f".{os.getpid()}.part.mp4")
     with tempfile.TemporaryFile() as log:
         p = subprocess.Popen(
@@ -311,15 +345,54 @@ def segment(job, progress=None):
                 t = t0 + (k0 + k) / fps
                 state = frame_state(t, s, nxt, style)
                 img = shutter.step(img) if shutter else img
-                out = painter.draw(img, state, style, table, k0 + k, m["levels"], plain)
+                if under and form is not None and rest is not None and k < under["n"]:
+                    img = rest
+                sliding = under and k < under["n"] and tr["kind"] == "stack"
+                if sliding:
+                    enters = [x["t"] for x in tr.get("slides") or []] + [tr.get("last", 0.0)]
+                    how = (enters, (k + 1) / fps, tr.get("grow", max(tr["span"] - 0.3, 0.2)), under["moving"] >= 0.3 * min(under["n"], fps * (enters[1] if len(enters) > 1 else 9)))
+                    seen = visible(*how)
+                out = painter.draw(img, state, style, table, k0 + k, m["levels"], plain) if not sliding or seen[-1] else None
                 if smear and t - s["start"] < style["span"]:
                     out = np.ascontiguousarray(smear.step(out, t - s["start"]).astype(np.uint8))
                 if under and k < under["n"]:
                     u = under
-                    old = next(u["take"])
-                    old = u["shutter"].step(old) if u["shutter"] else old
-                    old = u["painter"].draw(old, frame_state(t, u["shot"], {"trans": tr}, u["style"]), u["style"], u["table"], k0 + k, u["levels"])
-                    out = np.ascontiguousarray(reveal(old, out, tr["kind"], (k + 1) / (u["n"] + 1)))
+                    want = k + 1
+                    ends = u["n"] if tr["kind"] != "stack" else min(u["n"], int(fps * (([x["t"] for x in tr.get("slides") or []] + [tr.get("last", 0.0)] + [9.0])[1] + 0.2)))      # of a stack it is only seen until the second clip has slid in
+                    if u["moving"] < ends:                  # little footage left: it gets slower and never stands still
+                        want = math.ceil(u["moving"] * (1 - (1 - min((k + 1) / ends, 1)) ** min(ends / u["moving"], 2)))
+                    while u["taken"] < min(want, u["moving"]):
+                        raw, u["taken"] = next(u["take"]), u["taken"] + 1
+                        raw = u["shutter"].step(raw) if u["shutter"] else raw
+                    if sliding and not seen[0]:
+                        old = None
+                    elif k < u["moving"] or form is not None or "hold" in tr:
+                        old = raw
+                        old = u["painter"].draw(old, frame_state(t, u["shot"], {"trans": tr}, u["style"]), u["style"], u["table"], k0 + k, u["levels"])
+                    if tr["kind"] == "stack":
+                        ims = [old]
+                        for x, there in zip(slides, seen[1:]):
+                            if x["first"] <= k < x["last"]:
+                                x["raw"] = next(x["take"])
+                                x["raw"] = x["shutter"].step(x["raw"]) if x["shutter"] else x["raw"]
+                                x["seen"] = None if not there else x["painter"].draw(x["raw"], frame_state(t, x["shot"], None, style), style, x["table"], k0 + k, x["levels"]).copy()
+                            ims.append(x.get("seen"))
+                        out = np.ascontiguousarray(stack([*ims, out], *how))
+                    elif form is not None:
+                        out = np.ascontiguousarray(portal(old, out, form[1], (k + 1) / (u["n"] + 1), 1 / (u["n"] + 1), form[3]))
+                    else:
+                        out = np.ascontiguousarray(reveal(old, out, tr["kind"], (k + 1) / (u["n"] + 1), span=tr["span"]))
+                if tail and k >= tail["first"]:
+                    raw = next(tail["take"], tail["raw"]) if k <= tail["stop"] else None
+                    if raw is not None:
+                        tail["raw"] = raw
+                        tail["pic"] = tail["painter"].draw(raw, frame_state(t, tail["shot"], {"trans": {"kind": "cut", "power": 0}}, style), style, tail["table"], k0 + k, tail["levels"]).copy()
+                        if k == tail["stop"]:
+                            tail["mask"] = outline(raw)
+                    if k <= tail["stop"]:
+                        out = np.ascontiguousarray(cv2.warpAffine(tail["pic"], aim(tail["seen"], (k - tail["first"]) / max(tail["stop"] - tail["first"], 1)), (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+                    else:
+                        out = np.ascontiguousarray(in_front(tail["pic"], tail["mask"], aim(tail["seen"], 1), t - s["front"]["still"], t - s["front"]["out"]))
                 feeder.put(out)
                 if progress and k % 5 == 0:
                     progress(k / n)
@@ -340,6 +413,8 @@ def segment(job, progress=None):
             source.close()
             if under:
                 under["take"].close()
+            if tail:
+                tail["take"].close()
     os.replace(part, target)
     return {"file": str(target), "bytes": target.stat().st_size}
 
@@ -378,12 +453,21 @@ def jobs_for(plan, media, music, look, export, folder, plain):
         if s["trans"]["kind"].split()[0] in ("smear", *planner.OVERLAP) and i:
             p = plan["shots"][i - 1]
             job["before"] = {"shot": p, "info": slim(by_id[p["media"]]), "style": styles[i - 1]}
+            job["slides"] = [slim(by_id[x["media"]]) for x in s["trans"].get("slides") or []]
+        if s.get("front"):
+            job["front"] = slim(by_id[s["front"]["media"]])
         quiet = ("breath", "music", "sfx", "game", "duck", "riser", "sound", "pickiness")      # these never change the picture
         slim_job = {**job, "style": {k: v for k, v in job["style"].items() if k not in quiet}}
         key = json.dumps([ENGINE, slim_job, st.st_size, st.st_mtime_ns], sort_keys=True)
         job["target"] = str(folder / f"{hashlib.sha1(key.encode()).hexdigest()}.mp4")
         out.append(job)
     return out, name, total, fps, (w, h), bool(hw)
+
+
+def work(job):
+    """How much there is to do for a shot, in pictures: while two clips are seen, both are drawn."""
+    tr = job["shot"]["trans"]
+    return job["frames"] + (2 * tr.get("span", 0) * job["fps"] if job.get("before") else 0) + sum(x["len"] * job["fps"] for x in tr.get("slides") or [])
 
 
 def prune(folder, limit=6e9):
@@ -396,6 +480,7 @@ def prune(folder, limit=6e9):
 
 
 def render(plan, media, music, look, export, target, cancel=None, progress=None, plain=False, cache=None, workers=None):
+    from . import sound                                     # not at the top: the workers that draw the pictures start twice as fast without it
     export = settle(export, media)
     began = time.time()
     before = planner.require(plan, media, music, look)      # speed, repeats, gaps, desktop: nothing gets past this
@@ -422,16 +507,13 @@ def render(plan, media, music, look, export, target, cancel=None, progress=None,
             d, el = sum(done), time.time() - clock
             if progress and todo:
                 progress(d / todo, el / max(d, 1) * (todo - d), d / max(el, 0.1))
-        audio = sound.mix(plan, media, music, look, cancel)
-        if audio is None:
-            raise Cancelled()
-        stages["sound"] = time.time() - clock
-        clock = time.time()
-        if fresh:
-            order = sorted(range(len(fresh)), key=lambda i: -fresh[i]["frames"])     # longest first keeps the cores busy
-            fresh = [fresh[i] for i in order]
-            pool.run(fresh, workers or pool.suggested("render"), cancel, step)
-        if cancel and cancel.is_set():
+        with ThreadPoolExecutor(1) as side:                 # the sound is mixed while the pictures are made
+            mixed = side.submit(sound.mix, plan, media, music, look, cancel)
+            if fresh:
+                fresh.sort(key=lambda j: -work(j))          # the most work first keeps the cores busy to the end
+                pool.run(fresh, workers or pool.suggested("render"), cancel, step)
+            audio = mixed.result()
+        if audio is None or cancel and cancel.is_set():
             raise Cancelled()
         stages["pictures"] = time.time() - clock
         clock = time.time()
@@ -480,6 +562,7 @@ def flashes(light, fps, step=25):
 
 def check(path, w, h, fps, total, audio, export, plan, cancel=None, look=None):
     """Decode the finished file and measure it."""
+    from . import critic
     items = []
     add = lambda name, ok, note: items.append({"name": name, "ok": bool(ok), "note": note})
     info = probe(path)
@@ -487,10 +570,10 @@ def check(path, w, h, fps, total, audio, export, plan, cancel=None, look=None):
         f"{info['width']}x{info['height']} at {info['fps']:g} fps")
     eye, skip = critic.Eye(), max(1, round(fps / critic.RATE))
     n, bright, blown, prev, still, worst = 0, [], [], None, 0, 0
-    for f in frames({**info, "grid_fps": fps}, 0, info["duration"], size=(160, 90), cancel=cancel):
+    for f in ahead(whole({**info, "grid_fps": fps}, fps, (160, 90), bool(hardware()["nvdec"]), cancel), 90):
         if n % skip == 0:
             eye.see(n / fps, f)
-        g = f.mean(2)
+        g = f.mean(2, dtype=np.float32)
         bright.append(g.mean())
         blown.append((f.min(2) > 248).mean())
         still = still + 1 if prev is not None and np.abs(g - prev).max() < 0.7 else 0

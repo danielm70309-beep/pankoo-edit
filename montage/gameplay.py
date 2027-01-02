@@ -110,6 +110,11 @@ def analyse(info, game="minecraft", cancel=None, progress=None, hw=False):
         if cancel and cancel.is_set():
             return {"events": []}
         if found and (found["crystals"] >= 2 or found["kills"] or found["deaths"]):
+            if found["crystals"] < 2 and found["kills"]:    # a fight with anchors only: the blasts before the kill come from sound and light
+                last, menus = max(e["t"] for e in found["events"] if "kill" in e["type"]), found["inventory"] + found["blocked"]
+                more = [e for e in generic(info, game, cancel, None, hw)["events"] if e["t"] < last - 0.3 and not any(a <= e["t"] <= b for a, b in menus)
+                        and not any(abs(e["t"] - x["t"]) < 0.3 for x in found["events"])]
+                found["events"] = [{**e, "id": k} for k, e in enumerate(sorted(found["events"] + more, key=lambda e: e["t"]))]
             return {**found, "has_audio": bool(info["audio_tracks"]), "detector": "crystal"}
         rest = generic(info, game, cancel, progress, hw)
         return {**rest, "checks": found["checks"] if found else []}

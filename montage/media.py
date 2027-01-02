@@ -108,7 +108,7 @@ def frames(info, start, dur, fps=None, size=None, hw=False, cancel=None, graph=N
     vf = f"fps={fps}:start_time=0,scale={w}:{h}:in_color_matrix={matrix}:flags=" + ("area" if size else "bicubic+accurate_rnd+full_chroma_int")
     planes = not size and not graph and matrix == "bt709" and not w % 2 and not h % 2
     if planes:                                              # the same picture as above to within one level, for half of the processor's time
-        vf = f"fps={fps}:start_time=0,zscale=min=709:cin=left:m=gbr:r=full:f=bicubic:param_a=0:param_b=0.6:d=none"
+        vf = f"fps={fps}:start_time=0,zscale=w={w}:h={h}:min=709:cin=left:m=gbr:r=full:f=bicubic:param_a=0:param_b=0.6:d=none"
     if graph:                                               # own filter chain, must end at `size`
         vf = f"fps={fps}:start_time=0,{graph}"
     if every > 1:                                           # exactly every n-th recorded frame

@@ -9,7 +9,7 @@ import numpy as np
 
 from . import approach, fx, song
 
-LIGHT = {"veil": 0.9, "defocus": 0.9, "flicker": 0.9, "smash": 0.5, "solar": 0.8, "bolt": 0.6, "flash": 1.0, "overburn": 1.2, "exposure": 0.5, "impact_frame": 0.9, "blackout": 0.8, "slices": 0.4}
+LIGHT = {"veil": 0.9, "defocus": 0.9, "flicker": 0.9, "smash": 0.5, "tone": 0.8, "ink": 0.5, "prism": 0.9, "solar": 0.8, "bolt": 0.6, "flash": 1.0, "overburn": 1.2, "exposure": 0.5, "impact_frame": 0.9, "blackout": 0.8, "slices": 0.4}
 SHAKE = {"kick": 0.7, "twist": 0.8, "rumble": 1.0, "smash": 0.8, "swing": 0.6, "breathe": 0.1}
 GLOW = {"crystal_glow": 0.6, "outline_trace": 0.9, "outline_build": 1.2, "overburn": 0.6, "rays": 0.8, "glint": 0.6, "aura": 0.8}
 
@@ -57,6 +57,13 @@ def window(shots, table, span):
     return best
 
 
+def belongs(c, style):
+    """Does this style use the effect? What it names as its own ideas always does, with every part of it."""
+    ph = approach.ALL[style["approach"]]
+    own = {*ph["heroes"], approach.SIGNATURE.get(style["build"]), ph.get("motif"), *ph.get("motifs", []), *ph.get("more", []), *ph.get("ticks", []), "pulse"}
+    return c["idea"] in own or ph["like"].get(c["fx"], 0) > 0
+
+
 def correct(plan, media, music, styles, found, exchange=None):
     """Check, repair, check again. Returns what was wrong and what was done, and a score from 0 to 100."""
     shots, fixed = plan["shots"], []
@@ -66,9 +73,7 @@ def correct(plan, media, music, styles, found, exchange=None):
 
     # effects this style never uses
     for i, s in enumerate(shots):
-        like = approach.ALL[styles[i]["approach"]]["like"]
-        hero = set(approach.ALL[styles[i]["approach"]]["heroes"]) | {approach.SIGNATURE.get(styles[i]["build"])}
-        odd = [c for c in s["cues"] if c["idea"] not in hero and c["idea"] != "pulse" and like.get(c["fx"], 0) <= 0]
+        odd = [c for c in s["cues"] if not belongs(c, styles[i])]
         if odd:
             drop(shots, i, odd); note("removed an effect that does not belong to this style")
 
@@ -79,7 +84,7 @@ def correct(plan, media, music, styles, found, exchange=None):
             for h in s["impacts"]:
                 d = h["t"] - c["t"]
                 kill = "kill" in h["type"]
-                if -a + 0.02 < d < -0.02 and (c["fx"] == "blackout" or kill and c["fx"] in ("outline_build", "lens")):
+                if -a + 0.02 < d < -0.02 and (c["fx"] == "blackout" and (c.get("v") != 1 or d > -0.38 * a) or kill and c["fx"] in ("outline_build", "lens")):
                     n = round(-d - 0.05, 3)                 # an earlier hit would happen in the dark
                     c["len"] = 0.0 if n < 0.12 else min(c["len"], n)
                     note("shortened a dark or drawn moment so that no hit is hidden")
@@ -103,7 +108,7 @@ def correct(plan, media, music, styles, found, exchange=None):
     for _ in range(3 * len(groups(shots))):
         g = groups(shots)
         names = [x[1] for x in g]
-        small = {"steps", "tick_glow", "tick_kick", "tick_zoom", "tick_twist", "tick_split", "tick_light", "tick_crush", "tick_tear", "tick_echo", "tick_flicker", "tick_smash", "tick_bulge"}
+        small = {"steps", "tick_glow", "tick_kick", "tick_zoom", "tick_twist", "tick_split", "tick_light", "tick_crush", "tick_tear", "tick_echo", "tick_flicker", "tick_smash", "tick_bulge", "tick_tone", "tick_surge", "tick_window"}
         limit = lambda n: 99 if n in (ph.get("ticks") or ()) else max(2, math.ceil(len(names) * 0.34)) if n in small else 1 if seconds < 25 else 2
         worst = next((n for n in sorted(set(names)) if names.count(n) > limit(n) and n not in approach.MOTIFS), None)
         twin = next((k for k in range(1, len(g)) if g[k][1] == g[k - 1][1] and g[k][1] not in small and g[k][1] not in approach.MOTIFS), None)

@@ -107,8 +107,6 @@ def run(jobs, workers, cancel=None, progress=None):
 def worker():
     """Body of a worker process: one JSON job per line in, progress and results out."""
     import cv2
-
-    from . import gameplay, reference, render
     cv2.setNumThreads(int(os.environ.get("MONTAGE_THREADS") or 1))
     out = sys.stdout
 
@@ -124,11 +122,14 @@ def worker():
                 if p - last[0] > 0.02:
                     last[0] = p
                     say({"p": round(p, 3)})
-            if job["kind"] == "analyse":
+            if job["kind"] == "analyse":                    # loaded when needed: what analysing takes is not worth waiting for before an export
+                from . import gameplay
                 say({"result": gameplay.analyse(job["info"], job["game"], None, progress, job["hw"])})
             elif job["kind"] == "reference":
+                from . import reference
                 say({"result": reference.analyse(job["info"], None, progress, job["hw"])})
             else:
+                from . import render
                 say({"result": render.segment(job, progress)})
         except MediaError as e:
             say({"error": str(e)})

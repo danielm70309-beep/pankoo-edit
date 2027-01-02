@@ -58,6 +58,7 @@ class Line:
     def __init__(self, t, y, victim, killer, sure, first):
         self.born, self.last, self.y, self.victim, self.killer = t, t, y, victim, killer
         self.y0, self.at = y, t                             # where and when it appeared; see fatal.appears for the exact moment
+        self.trap = False                                   # killed by an anchor: the game names itself as the killer, not a player
         self.scores, self.first = [sure], first             # first: it was already there when the recording began
 
 
@@ -176,7 +177,10 @@ class Chat:
                 l.y, l.last = y, t
                 l.scores.append(sure)
                 continue
-            fresh.append(Line(t, y, victim, killer, sure, t - self.start < .25))
+            l = Line(t, y, victim, killer, sure, t - self.start < .25)
+            s = self.template("ntentional", self.size)[1:-2]      # [Intentional Game Design]
+            l.trap = killer.shape[0] >= s.shape[0] and killer.shape[1] >= s.shape[1] and float(cv2.matchTemplate(killer.astype(np.float32), s, cv2.TM_CCOEFF_NORMED).max()) > .4
+            fresh.append(l)
         for l in fresh:                                     # above a line we know: it is older and was only hidden until now
             l.first = l.first or any(k.last == t and k.y > l.y + .5 * high for k in alive)
         self.lines += fresh
@@ -193,7 +197,7 @@ class Chat:
         if not b:
             return
         if self.size is None:
-            step = b[::14] + b[-1:] if last else b[13::14]
+            step = b[::5] + b[-1:] if last else b[13::14]      # at the end a message may be there for a second only
             self.find_size([p for _, p in reversed(step) if p.std() > 6])
         if self.size is None:                               # a line may have begun just now: read this again later
             self.held = (self.held + b)[-130:]
